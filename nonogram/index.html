@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inkgrid — nonograms</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Inkgrid</h1>
+
+    <div class="bar">
+      <label>Puzzle
+        <select id="picker"></select>
+      </label>
+      <span class="group">Random:
+        <button data-random="5">5×5</button>
+        <button data-random="10">10×10</button>
+        <button data-random="15">15×15</button>
+      </span>
+    </div>
+
+    <div class="status">
+      <span id="title"></span>
+      <span id="timer">0:00</span>
+    </div>
+
+    <div id="board-wrap"><table id="board"></table></div>
+
+    <p id="message" role="status"></p>
+
+    <div class="bar">
+      <span class="group" id="tools">
+        <button data-tool="1" aria-pressed="true">■ Fill</button>
+        <button data-tool="2" aria-pressed="false">✕ Cross</button>
+      </span>
+      <button id="undo">Undo</button>
+      <button id="hint">Hint</button>
+      <button id="restart">Restart</button>
+    </div>
+
+    <p class="help">
+      Each number is a run of filled squares in that row or column, in order, with at least one gap between runs.<br>
+      Click to fill, right-click to cross out, drag to paint a line.
+      Keyboard: arrows move, <kbd>Space</kbd> fills, <kbd>X</kbd> crosses, <kbd>Z</kbd> undoes.
+    </p>
+  </main>
+
+  <script src="logic.js"></script>
+  <script src="puzzles.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
