@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Whisker Boba Café</title>
+  <link rel="stylesheet" href="../nonogram/style.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <a class="home" href="../index.html">← All games</a>
+    <h1>✨ Whisker Boba Café ✨</h1>
+    <div class="status"><span id="day"></span><span id="coins"></span><span id="queue"></span></div>
+    <p id="message" role="status"></p>
+
+    <section id="cafe">
+      <div id="room">
+        <div class="window" aria-hidden="true">🌳 ☁️</div>
+        <div class="sign" aria-hidden="true">🐾 BOBA 🐾</div>
+        <div class="door" aria-hidden="true"></div>
+        <div id="items"></div>
+        <div id="guest"><div id="face"></div></div>
+        <div id="bubble">🧋 Boba, please!</div>
+        <div class="counter"><div id="cup" aria-label="Your cup"></div></div>
+        <div id="cats"></div>
+      </div>
+
+      <ul id="ticket" aria-label="Order"></ul>
+
+      <div class="bar"><button data-act="decorate">🎨 Decorate my café</button></div>
+
+      <div id="work">
+        <div class="bar">
+          <button id="tab-drink" data-act="tab" data-value="drink">🧋 Drink counter</button>
+          <button id="tab-pearls" data-act="tab" data-value="pearls">⚫ Pearl kitchen</button>
+        </div>
+        <div id="bench"></div>
+      </div>
+      <div id="decorate" hidden></div>
+      <p class="help">Match the order for three stars. There's no rush. Pet a cat for a bigger tip.</p>
+    </section>
+
+    <section id="summary" hidden>
+      <h2>Closing time! 🌙</h2>
+      <p id="report"></p>
+      <h3 id="wallet"></h3>
+      <div id="shop"></div>
+      <div class="bar"><button id="open" class="big">☀️ Open for the next day</button></div>
+      <button id="reset">Start a brand new café</button>
+    </section>
+  </main>
+
+  <script src="../nonogram/fx.js"></script>
+  <script src="logic.js"></script>
+  <script src="art.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
