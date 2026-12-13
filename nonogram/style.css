@@ -1,38 +1,55 @@
+/* One look on purpose: a starry night in both light and dark mode. */
 :root {
-  color-scheme: light dark;
-  --bg: #f6f4ef;
-  --fg: #23222a;
-  --muted: #a19d96;
-  --cell: #fff;
-  --line: #c9c4ba;
-  --heavy: #55515c;
-  --ink: #2b2d5c;
-  --accent: #d9622b;
-  --hover: #ece7dc;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #16161b;
-    --fg: #e8e6e1;
-    --muted: #66636d;
-    --cell: #22222a;
-    --line: #3a3944;
-    --heavy: #8b8796;
-    --ink: #b9bcf5;
-    --accent: #f08a55;
-    --hover: #2e2d37;
-  }
+  color-scheme: dark;
+  --fg: #fff;
+  --muted: #8d80bd;
+  --cell: #2d2166;
+  --line: #5a48a8;
+  --heavy: #c4adff;
+  --accent: #ffd93d;
+  --hover: #4a358f;
 }
 
 body {
   margin: 0;
+  min-height: 100vh;
+  box-sizing: border-box;
   padding: 24px 16px;
-  background: var(--bg);
   color: var(--fg);
-  font: 15px/1.5 system-ui, sans-serif;
+  background: linear-gradient(160deg, #1b1145, #3b1c6e 55%, #6a2474) fixed;
+  font: 600 15px/1.5 ui-rounded, "SF Pro Rounded", "Chalkboard SE", "Comic Sans MS", system-ui, sans-serif;
   text-align: center;
 }
-h1 { margin: 0 0 16px; font-size: 28px; }
+/* Twinkling stars behind everything. */
+body::before, body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(2px 2px at 20px 30px, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 110px 120px, #ffd93d, transparent),
+    radial-gradient(1px 1px at 180px 60px, #fff, transparent),
+    radial-gradient(2px 2px at 70px 170px, #5ce1ff, transparent);
+  background-size: 210px 210px;
+  animation: twinkle 3s ease-in-out infinite alternate;
+}
+body::after { background-position: 90px 50px; background-size: 290px 290px; animation-delay: -1.5s; }
+@keyframes twinkle { from { opacity: .2; } to { opacity: 1; } }
+
+h1 {
+  width: fit-content;
+  margin: 0 auto 16px;
+  font-size: 46px;
+  color: transparent;
+  background: linear-gradient(90deg, #ffd93d, #ff6bcb, #5ce1ff, #7dffa0, #ffd93d) 0 0 / 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 0 10px #ff6bcb88);
+  animation: shimmer 4s linear infinite;
+}
+@keyframes shimmer { to { background-position: -200% 0; } }
 
 .bar {
   display: flex;
@@ -45,12 +62,14 @@ button, select {
   font: inherit;
   color: inherit;
   background: var(--cell);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 4px 12px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  padding: 5px 14px;
   cursor: pointer;
+  transition: transform .12s, box-shadow .12s;
 }
-button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+button:not(:disabled):hover { transform: translateY(-2px) scale(1.05); box-shadow: 0 0 14px #ff6bcb; }
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #2b1a55; }
 button:disabled { opacity: .45; cursor: default; }
 
 .status { display: flex; justify-content: center; gap: 24px; font-weight: 600; }
@@ -92,7 +111,14 @@ button:disabled { opacity: .45; cursor: default; }
 #board td.right { border-right:  2px solid var(--heavy); }
 #board td.bottom{ border-bottom: 2px solid var(--heavy); }
 
-#board td.filled { background: var(--ink); }
+/* Filled squares are shiny rainbow gems. */
+#board td.filled {
+  background:
+    radial-gradient(circle at 30% 28%, #fff 0 6%, transparent 22%),
+    linear-gradient(135deg, hsl(var(--hue) 100% 75%), hsl(var(--hue) 90% 55%));
+  animation: pop .25s ease-out;
+}
+@keyframes pop { from { transform: scale(.5); } 60% { transform: scale(1.15); } }
 #board td.crossed::after {
   content: "✕";
   position: absolute;
@@ -113,3 +139,19 @@ button:disabled { opacity: .45; cursor: default; }
 
 #message { min-height: 1.5em; font-weight: 600; color: var(--accent); margin: 10px 0 0; }
 .help { max-width: 460px; margin: 16px auto 0; font-size: 13px; opacity: .7; }
+
+#message { font-size: 20px; }
+.help { opacity: .8; }
+.spark {
+  position: fixed;
+  z-index: 10;
+  pointer-events: none;
+  line-height: 1;
+  text-shadow: 0 0 8px currentColor;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+#buddy { font-size: 52px; line-height: 1.2; margin-top: 10px; }
+#next { font-size: 18px; background: var(--accent); border-color: var(--accent); color: #2b1a55; }

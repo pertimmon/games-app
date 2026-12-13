@@ -60,6 +60,8 @@ function start(id, rows, saved) {
   cursor = [0, 0];
 
   build();
+  $('next').hidden = true;
+  buddy('🐱');
   $('message').textContent = '';
   $('picker').value = id;
   refresh();
@@ -90,7 +92,7 @@ function build() {
         c % 5 === 0 && 'left', r % 5 === 0 && 'top',
         c === w - 1 && 'right', r === h - 1 && 'bottom',
       ].filter(Boolean).join(' ');
-      html += `<td class="${edges}" data-r="${r}" data-c="${c}"></td>`;
+      html += `<td style="--hue:${(200 + (r + c) * 150 / (w + h)) % 360}" class="${edges}" data-r="${r}" data-c="${c}"></td>`;
     }
     html += '</tr>';
   }
@@ -114,7 +116,10 @@ function refresh() {
   for (const [kind, attr] of [['rows', 'row'], ['cols', 'col']]) {
     puzzle.clues[kind].forEach((clue, i) => {
       const done = sameRuns(clue, now[kind][i]);
-      board.querySelector(`th[data-${attr}="${i}"]`).classList.toggle('done', done);
+      const th = board.querySelector(`th[data-${attr}="${i}"]`);
+      // Celebrate a line the moment the player completes it.
+      if (done && history.length && !th.classList.contains('done')) { sparkle(th, 14, 45); buddy('😸'); }
+      th.classList.toggle('done', done);
       all = all && done;
     });
   }
@@ -136,8 +141,11 @@ function win() {
     store(DONE_KEY, [...completed]);
     fillPicker();
   }
-  const what = puzzle.id === 'random' ? 'Solved' : `${puzzle.name}! Solved`;
-  $('message').textContent = `${what} in ${formatTime(elapsed)}.`;
+  confetti();
+  $('next').hidden = false;
+  buddy('😻');
+  const what = puzzle.id === 'random' ? 'Purr-fect!' : `Purr-fect! You found the ${puzzle.name.toLowerCase()}!`;
+  $('message').textContent = `🎉 ${what} 🌟 Time: ${formatTime(elapsed)}`;
 }
 
 function formatTime(s) {
@@ -164,6 +172,7 @@ function paint(r, c, value, changes) {
   changes.push([r, c, marks[r][c]]);
   marks[r][c] = value;
   started = true;
+  if (value === FILLED) sparkle(cellAt(r, c));
 }
 
 function beginStroke(r, c, wanted) {
@@ -338,6 +347,14 @@ $('picker').addEventListener('change', e => {
 });
 document.querySelectorAll('[data-random]').forEach(b =>
   b.addEventListener('click', () => startRandom(Number(b.dataset.random))));
+// Stay on the same size: the next unsolved picture, then endless random ones.
+$('next').addEventListener('click', () => {
+  const size = puzzle.solution.length;
+  const unsolved = puzzle.id !== 'random' &&
+    PICTURES.find(p => p.rows.length === size && !completed.has(p.id));
+  if (unsolved) startPicture(unsolved.id);
+  else startRandom(size);
+});
 $('undo').addEventListener('click', undo);
 $('hint').addEventListener('click', hint);
 $('restart').addEventListener('click', () => start(puzzle.id, toRows(puzzle.solution)));

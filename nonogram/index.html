@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Inkgrid — nonograms</title>
+  <title>Sparkle Paws — nonograms</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main>
-    <h1>Inkgrid</h1>
+    <h1>✨ Sparkle Paws ✨</h1>
 
     <div class="bar">
       <label>Puzzle
@@ -28,7 +28,9 @@
 
     <div id="board-wrap"><table id="board"></table></div>
 
+    <div id="buddy" aria-hidden="true">🐱</div>
     <p id="message" role="status"></p>
+    <button id="next" hidden>Next puzzle ➜</button>
 
     <div class="bar">
       <span class="group" id="tools">
@@ -49,6 +51,7 @@
 
   <script src="logic.js"></script>
   <script src="puzzles.js"></script>
+  <script src="fx.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

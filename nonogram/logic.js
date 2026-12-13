@@ -108,10 +108,16 @@ function isLineSolvable(grid) {
 }
 
 // Random picture that is guaranteed solvable without guessing.
+// Small ones are mirrored left to right so they look more like pictures.
 function randomPuzzle(size, random = Math.random) {
+  const mirrored = size <= 5;
   for (;;) {
-    const grid = Array.from({ length: size }, () =>
-      Array.from({ length: size }, () => (random() < 0.58 ? FILLED : EMPTY)));
-    if (isLineSolvable(grid)) return grid;
+    const grid = Array.from({ length: size }, () => {
+      const row = Array.from({ length: size }, () => (random() < 0.58 ? FILLED : EMPTY));
+      return mirrored ? row.map((_, c) => row[Math.min(c, size - 1 - c)]) : row;
+    });
+    // Skip nearly blank or nearly full grids, which are too easy to be fun.
+    const filled = grid.flat().filter(v => v === FILLED).length / (size * size);
+    if (filled >= 0.4 && filled <= 0.8 && isLineSolvable(grid)) return grid;
   }
 }

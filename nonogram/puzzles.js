@@ -1,6 +1,25 @@
 // Hand-drawn picture puzzles. "#" is filled, "." is empty.
 // Run the tests after editing: every picture must be solvable without guessing.
 const PICTURES = [
+  { id: 'kitten', name: 'Kitten face', rows: [
+    '#...#',
+    '##.##',
+    '#####',
+    '#.#.#',
+    '.###.',
+  ] },
+  { id: 'paw', name: 'Paw print', rows: [
+    '..........',
+    '..##..##..',
+    '..##..##..',
+    '##......##',
+    '##......##',
+    '...####...',
+    '..######..',
+    '.########.',
+    '.########.',
+    '..##..##..',
+  ] },
   { id: 'heart', name: 'Heart', rows: [
     '.#.#.',
     '#####',
@@ -21,6 +40,48 @@ const PICTURES = [
     '####.',
     '#####',
     '####.',
+  ] },
+  { id: 'fish', name: 'Fish', rows: [
+    '.....',
+    '#.##.',
+    '#####',
+    '#.##.',
+    '.....',
+  ] },
+  { id: 'star', name: 'Star', rows: [
+    '..#..',
+    '#####',
+    '.###.',
+    '.#.#.',
+    '#...#',
+  ] },
+  { id: 'crown', name: 'Crown', rows: [
+    '.....',
+    '#.#.#',
+    '#####',
+    '#####',
+    '.....',
+  ] },
+  { id: 'flower', name: 'Flower', rows: [
+    '.#.#.',
+    '#####',
+    '.#.#.',
+    '..#..',
+    '.###.',
+  ] },
+  { id: 'butterfly', name: 'Butterfly', rows: [
+    '#...#',
+    '##.##',
+    '.###.',
+    '##.##',
+    '##.##',
+  ] },
+  { id: 'gem', name: 'Gem', rows: [
+    '.....',
+    '.###.',
+    '#####',
+    '.###.',
+    '..#..',
   ] },
   { id: 'house', name: 'House', rows: [
     '....##....',
