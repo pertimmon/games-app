@@ -1,0 +1,23 @@
+#garden {
+  display: block;
+  width: min(92vw, 455px, 55vh);
+  min-width: 260px;
+  aspect-ratio: 1;
+  margin: 10px auto 0;
+  border: 3px solid var(--heavy);
+  border-radius: 16px;
+  touch-action: none;
+}
+#pad {
+  display: grid;
+  grid-template-columns: repeat(3, 56px);
+  grid-auto-rows: 44px;
+  gap: 6px;
+  justify-content: center;
+  touch-action: manipulation;
+}
+#pad [data-dir="up"] { grid-column: 2; }
+#pad [data-dir="left"] { grid-column: 1; }
+#dressup { margin-top: 14px; }
+#dressup summary { cursor: pointer; color: var(--accent); font-size: 18px; }
+#choices .bar { gap: 6px; margin: 8px 0; align-items: center; }

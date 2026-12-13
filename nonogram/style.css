@@ -155,3 +155,4 @@ button:disabled { opacity: .45; cursor: default; }
 }
 #buddy { font-size: 52px; line-height: 1.2; margin-top: 10px; }
 #next { font-size: 18px; background: var(--accent); border-color: var(--accent); color: #2b1a55; }
+.home { display: inline-block; color: var(--fg); margin-bottom: 8px; }

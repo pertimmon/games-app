@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tuna Tiptoe</title>
+  <link rel="stylesheet" href="../nonogram/style.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <a class="home" href="../index.html">← All games</a>
+    <h1>✨ Tuna Tiptoe ✨</h1>
+
+    <div class="bar" id="speeds">
+      <button data-speed="tiptoe" aria-pressed="true">Tiptoe</button>
+      <button data-speed="trot" aria-pressed="false">Trot</button>
+      <button data-speed="zoomies" aria-pressed="false">Zoomies!</button>
+    </div>
+
+    <div class="status"><span id="score"></span><span id="best"></span></div>
+
+    <div class="bar">
+      <button id="play">Play</button>
+      <button id="restart">↻ Restart</button>
+    </div>
+
+    <canvas id="garden" role="img" aria-label="Game board: a cat walking around looking for tuna"></canvas>
+
+    <div id="buddy" aria-hidden="true">🐱</div>
+    <p id="message" role="status"></p>
+
+    <div id="pad">
+      <button data-dir="up" aria-label="Up">▲</button>
+      <button data-dir="left" aria-label="Left">◀</button>
+      <button data-dir="down" aria-label="Down">▼</button>
+      <button data-dir="right" aria-label="Right">▶</button>
+    </div>
+
+    <details id="dressup">
+      <summary>🎀 Dress up your kitty</summary>
+      <div id="choices"></div>
+    </details>
+
+    <p class="help">
+      Eat the tuna to grow longer. Walk off one side to pop out the other.
+      Just don't bump into your own tail!<br>
+      Steer with arrow keys, <kbd>WASD</kbd>, swiping or the buttons. <kbd>Space</kbd> pauses.
+    </p>
+  </main>
+
+  <script src="../nonogram/fx.js"></script>
+  <script src="logic.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

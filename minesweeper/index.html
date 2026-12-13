@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cat Nap — find the sleeping cats</title>
+  <!-- The sparkly theme and effects are shared with the nonogram game. -->
+  <link rel="stylesheet" href="../nonogram/style.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <a class="home" href="../index.html">← All games</a>
+    <h1>✨ Cat Nap ✨</h1>
+
+    <div class="bar" id="levels">
+      <button data-level="easy">Easy 6×6</button>
+      <button data-level="medium">Medium 9×9</button>
+      <button data-level="hard">Hard 12×12</button>
+    </div>
+
+    <div class="status">
+      <span id="left" title="Cats still to find"></span>
+      <span id="hearts" title="Hearts left"></span>
+      <span id="timer"></span>
+    </div>
+
+    <div id="field-wrap"><div id="field"></div></div>
+
+    <div id="buddy" aria-hidden="true">🐱</div>
+    <p id="message" role="status"></p>
+
+    <div class="bar">
+      <button id="paw" aria-pressed="false">🐾 Paw marker</button>
+      <button id="hint">Hint</button>
+      <button id="restart">New game</button>
+    </div>
+
+    <p class="help">
+      Cats are asleep under some squares. Open every other square without waking them.<br>
+      A number tells you how many cats are touching that square, corners included.<br>
+      Right-click (or use the paw marker) to mark where you think a cat is.
+      Keyboard: arrows move, <kbd>Space</kbd> opens, <kbd>F</kbd> marks.
+    </p>
+  </main>
+
+  <script src="../nonogram/fx.js"></script>
+  <script src="logic.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+#field-wrap { overflow-x: auto; margin-top: 12px; }
+#field {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), var(--size));
+  grid-auto-rows: var(--size);
+  gap: 3px;
+  width: max-content;
+  margin: 0 auto;
+  --size: clamp(26px, calc((100vw - 70px) / var(--cols)), 42px);
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* Hidden squares are shiny gems; opened ones are dark. */
+#field button {
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  font-size: calc(var(--size) * .55);
+  font-weight: 800;
+  background:
+    radial-gradient(circle at 30% 28%, #fff 0 5%, transparent 20%),
+    linear-gradient(135deg, hsl(var(--hue) 100% 75%), hsl(var(--hue) 80% 55%));
+}
+#field button.open { background: var(--cell); box-shadow: none; transform: none; }
+#field button.woken { background: #ff6b6b; }
+#field button.found { background: var(--hover); }
+#field .n1 { color: #5ce1ff; }
+#field .n2 { color: #7dffa0; }
+#field .n3 { color: #ffd93d; }
+#field .n4, #field .n5, #field .n6, #field .n7, #field .n8 { color: #ff8ad8; }
