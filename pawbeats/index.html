@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paw Beats</title>
+  <link rel="stylesheet" href="../nonogram/style.css">
+  <style>
+    main { max-width: 480px; margin: 0 auto; }
+    #band { display: flex; justify-content: center; align-items: flex-end; height: 84px; }
+    .player { position: relative; width: 66px; margin: 0 8px; }
+    .player svg { display: block; width: 100%; }
+    .player b { position: absolute; right: -8px; bottom: 0; font-size: 26px; }
+    .player.bop { transform: translateY(-9px) rotate(-5deg); }
+    .player { transition: transform .1s; }
+    #stage { display: block; width: 100%; max-width: 420px; margin: 4px auto; border: 3px solid var(--heavy);
+      border-radius: 16px; touch-action: none; }
+    #paws { display: flex; max-width: 426px; margin: 0 auto; }
+    #paws button { color: #2b1a55; font-weight: 700; flex: 1; height: 64px; margin: 0 3px; padding: 0; font-size: 26px; touch-action: none;
+      user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    #paws button:not(:disabled):hover { transform: none; }
+    #songs button, .bar button { margin: 3px; color: #fff; }
+    .bar button[aria-pressed="true"] { color: #2b1a55; }
+    #songs small { display: block; }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="home" href="../index.html">← All games</a>
+    <h1>✨ Paw Beats ✨</h1>
+    <div id="band" aria-hidden="true"></div>
+    <div class="status"><span id="points"></span><span id="combo"></span></div>
+    <canvas id="stage" role="img" aria-label="Paw prints falling down four lanes in time with the music"></canvas>
+    <div id="paws"></div>
+    <p id="message" role="status"></p>
+    <div class="bar" id="songs"></div>
+    <div class="bar">
+      <button data-level="easy">Easy</button>
+      <button data-level="full">All the notes</button>
+      <button id="stop">⏹ Stop</button>
+    </div>
+    <p class="help">
+      Pick a song, then tap a paw when its note reaches the circle. Keys: <kbd>D</kbd> <kbd>F</kbd> <kbd>J</kbd> <kbd>K</kbd>.<br>
+      No sound on an iPad? Check that it isn't muted.
+    </p>
+  </main>
+  <script src="../compat.js"></script>
+  <script src="../nonogram/fx.js"></script>
+  <script src="../cafe/art.js"></script>
+  <script src="logic.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

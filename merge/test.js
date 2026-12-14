@@ -32,6 +32,27 @@
   }
   check(s.served === 40, 'forty orders can be served');
 
+  const shop = newGame();
+  check(!buyUpgrade(shop, 'basket') && shop.upgrades.basket === 0, 'cannot buy without coins');
+  shop.coins = 5000;
+  Object.keys(UPGRADES).forEach(id => {
+    while (buyUpgrade(shop, id)) {}
+    check(shop.upgrades[id] === UPGRADES[id].prices.length, id + ' stops at the top step');
+  });
+  check(LEAF_CHANCE.length === UPGRADES.leaves.prices.length + 1, 'a chance for every garden step');
+  check(reward({ level: 1 }, 2) === 6, 'tips add to the reward');
+  let coins = shop.coins;
+  check(choose(shop, 'theme', 'mint') && shop.theme === 'mint', 'buy a table colour');
+  check(choose(shop, 'theme', 'wood') && choose(shop, 'theme', 'mint') && shop.coins === coins - 150, 'only pay once');
+  shop.board[0] = { ...leaf };
+  check(useWand(shop, 0) && shop.board[0].level === 1, 'wand');
+  shop.board[0] = { chain: 'classic', level: TOP };
+  check(!useWand(shop, 0), 'wand stops at the top');
+  const wish = shop.orders[1];
+  check(swapOrder(shop, 1) && !same(wish, shop.orders[1]) && shop.orders[1].cat === wish.cat, 'new wish');
+  const older = addShop({ coins: 9, upgrades: { tips: 1 } });
+  check(older.upgrades.basket === 0 && older.upgrades.tips === 1 && older.theme === 'wood', 'old saves still work');
+
   print(failures ? failures + ' failure(s)' : 'all tests passed');
   if (failures) throw new Error('tests failed');
 })();

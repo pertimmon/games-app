@@ -9,23 +9,32 @@
     #court { display: block; width: min(96vw, 720px); aspect-ratio: 100 / 60; margin: 10px auto;
       border: 3px solid var(--heavy); border-radius: 16px; touch-action: none; }
     .status { font-size: 20px; flex-wrap: wrap; overflow-wrap: anywhere; }
+    #mode { font: inherit; }
     #pace { width: 200px; vertical-align: middle; accent-color: var(--accent); }
     #names input { width: 16em; max-width: 80vw; font: inherit; color: inherit; background: var(--cell); border: 2px solid var(--line); border-radius: 999px; padding: 4px 12px; }
     #arena { position: relative; width: fit-content; margin: 0 auto; }
-    #banner { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 80%; padding: 10px;
+    #banner { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 80%; padding: 10px;
       color: #2b1a55; background: var(--accent); border: 4px solid #fff; border-radius: 20px; box-shadow: 0 0 30px #ffd93d; }
     #again { color: #fff; }
     #banner div { font-size: 34px; line-height: 1.2; }
-    #banner h2 { margin: 4px 0 8px; font-size: clamp(16px, 4.5vw, 28px); overflow-wrap: anywhere; }
+    #banner h2 { margin: 4px 0 8px; font-size: 22px; font-size: clamp(16px, 4.5vw, 28px); overflow-wrap: anywhere; }
   </style>
 </head>
 <body>
   <main>
     <a class="home" href="../index.html">← All games</a>
     <h1>✨ Yarn Rally ✨</h1>
+    <div class="bar">
+      <label>Players <select id="mode">
+        <option value="two">Two players</option>
+        <option value="easy">One player: easy computer</option>
+        <option value="medium">One player: medium computer</option>
+        <option value="hard">One player: hard computer</option>
+      </select></label>
+    </div>
     <div class="bar" id="names">
-      <label>Left player <input id="name0" maxlength="30" value="Ginger" autocomplete="off"></label>
-      <label>Right player <input id="name1" maxlength="30" value="Snowy" autocomplete="off"></label>
+      <label><span id="left-label">Left player</span> <input id="name0" maxlength="30" value="Ginger" autocomplete="off"></label>
+      <label id="right-name">Right player <input id="name1" maxlength="30" value="Snowy" autocomplete="off"></label>
     </div>
     <div class="bar">
       <label>Yarn speed <input id="pace" type="range" min="0.6" max="3" step="0.2" value="1"></label>
@@ -46,12 +55,13 @@
       <button id="restart">↻ Restart</button>
     </div>
     <p class="help">
-      Two players. Don't let the yarn get past your paw. First to 3 wins!<br>
-      Left player: <kbd>W</kbd> and <kbd>S</kbd>. Right player: <kbd>↑</kbd> and <kbd>↓</kbd>.<br>
-      On a touch screen, drag on your own side. <kbd>Space</kbd> pauses.
+      Don't let the yarn get past your paw. First to 3 wins!<br>
+      <span id="keys"></span> <kbd>Space</kbd> pauses.
     </p>
   </main>
+  <script src="../compat.js"></script>
   <script src="../nonogram/fx.js"></script>
+  <script src="../sfx.js"></script>
   <script src="logic.js"></script>
   <script src="game.js"></script>
 </body>

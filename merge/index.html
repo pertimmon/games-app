@@ -15,15 +15,21 @@
     <div id="orders"></div>
     <p id="message" role="status"></p>
     <div id="board"></div>
-    <div class="bar"><button id="supply">🧺 Get ingredients</button></div>
+    <div class="bar"><button id="supply">🧺 Get ingredients</button>
+      <button id="wand">🔮 Magic wand 💰40</button>
+      <button id="open-shop">🛍️ Shop</button></div>
+    <div id="shop" hidden></div>
     <div id="ladder" aria-label="What merges into what"></div>
     <p class="help">
       Drag one item onto its twin (or tap one, then the other) to make something better.<br>
-      When a drink on the table matches a cat's order, press Serve. Take all the time you like!
+      When a drink on the table matches a cat's order, press Serve. Take all the time you like!<br>
+      Spend your coins in the shop. For the magic wand, tap an item first.
     </p>
     <button id="reset">Start over</button>
   </main>
+  <script src="../compat.js"></script>
   <script src="../nonogram/fx.js"></script>
+  <script src="../sfx.js"></script>
   <script src="../cafe/art.js"></script>
   <script src="logic.js"></script>
   <script src="game.js"></script>

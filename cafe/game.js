@@ -1,7 +1,5 @@
 const SAVE_KEY = 'whiskerboba.save';
 const GUESTS = ['🐰', '🐻', '🦊', '🐼', '🐸', '🐨', '🐹', '🦄', '🐧', '🐯'];
-const DOUGH_TAPS = 6;
-const ROLL_TAPS = 8;
 
 const $ = id => document.getElementById(id);
 
@@ -13,6 +11,9 @@ let day;          // { left, served, earned, stars }
 let customer;     // { face, order, petted }
 let cup;
 let decorating = false;
+let upgrading = false;
+let adopting = false;
+const wanderers = {};             // cat id -> where it is and where it's heading
 let station = 'drink';
 let pot = { stage: 'choose' };     // the pearl-making pot
 let jars = {};                     // flavour -> { scoops, texture }
@@ -31,6 +32,8 @@ function startDay() {
   day = { left: customersFor(save.day), served: 0, earned: 0, stars: 0 };
   cup = emptyCup();
   decorating = false;
+  upgrading = false;
+  adopting = false;
   station = 'drink';
   pot = { stage: 'choose' };
   jars = {};
@@ -51,18 +54,18 @@ function nextCustomer() {
   };
   render();
   if (!calm.matches) {
-    $('guest').animate([{ translate: '-240px 0' }, { translate: '-160px -8px' },
-      { translate: '-80px 0' }, { translate: '0 -8px' }, { translate: '0 0' }],
+    $('guest').animate([{ transform: 'translate(-240px, 0)' }, { transform: 'translate(-160px, -8px)' },
+      { transform: 'translate(-80px, 0)' }, { transform: 'translate(0, -8px)' }, { transform: 'translate(0, 0)' }],
       { duration: 900, easing: 'ease-out' });
   }
 }
 
 function ticket(o) {
   return [
-    `<li>🫖 ${TEAS[o.tea].name}</li>`,
+    `<li>🍵 ${TEAS[o.tea].name}</li>`,
     `<li>🥛 ${MILKS[o.milk]}</li>`,
     `<li>🍬 ${o.sugar}% sugar</li>`,
-    `<li>🧊 ${o.ice ? `${o.ice} ice` : 'No ice'}</li>`,
+    `<li>❄️ ${o.ice ? `${o.ice} ice` : 'No ice'}</li>`,
     `<li>⚫ ${o.pearls === 'none' ? 'No pearls' : `${PEARLS[o.pearls].name} pearls`}</li>`,
   ].join('');
 }
@@ -81,12 +84,14 @@ function drinkStation() {
       button('tea', t, TEAS[t].name, `aria-pressed="${cup.tea === t}"`)).join('')),
     row('2. Milk', Object.entries(MILKS).map(([id, name]) =>
       button('milk', id, name, `aria-pressed="${cup.milk === id}"`)).join('')),
-    row('3. Sugar (hold to pour)', `<button id="pour">🍯 Pour</button>
+    row(perks(save).autoSugar ? '3. Sugar (tap how much)' : '3. Sugar (hold to pour)',
+      `${perks(save).autoSugar ? SUGARS.map(s => button('sugar', s, `${s}%`, `aria-pressed="${cup.sugar === s}"`)).join('')
+        : '<button id="pour">🍯 Pour</button>'}
       <span class="meter sugar"><i id="sugar-fill"></i>${SUGARS.map(s => `<b style="left:${s / 1.2}%">${s}</b>`).join('')}</span>`),
-    row('4. Ice', button('ice', 1, '🧊 Add ice') + `<span>${cup.ice} in the cup</span>`),
+    row('4. Ice', button('ice', 1, '❄️ Add ice') + `<span>${cup.ice} in the cup</span>`),
     row('5. Pearls', jarButtons || '<span>No cooked pearls yet. Visit the pearl kitchen!</span>'),
     row('6. Shake and serve',
-      button('shake', 1, cup.shaken ? '✅ Shaken' : `🫨 Shake (${cup.shakes}/5)`, cup.shaken ? 'disabled' : '') +
+      button('shake', 1, cup.shaken ? '✅ Shaken' : `👋 Shake (${cup.shakes}/${perks(save).shakes})`, cup.shaken ? 'disabled' : '') +
       button('dump', 1, '🗑️ Start over') +
       button('serve', 1, '🔔 Serve!', `class="big" ${cup.tea ? '' : 'disabled'}`)),
   ].join('');
@@ -97,15 +102,15 @@ function pearlStation() {
   if (pot.stage === 'choose') {
     return row('Pick a pearl flavor', menu(save).pearls.map(f =>
       button('flavour', f, PEARLS[f].name)).join('')) +
-      '<p>One batch makes 3 scoops.</p>';
+      `<p>One batch makes ${perks(save).scoops} scoops.</p>`;
   }
   if (pot.stage === 'knead') {
-    return row(`1. Knead the dough (${pot.taps}/${DOUGH_TAPS})`,
+    return row(`1. Knead the dough (${pot.taps}/${perks(save).knead})`,
       button('knead', 1, '', `class="dough" style="--c:${colour};--squish:${pot.taps % 2 ? 1.25 : 1}" aria-label="Knead"`));
   }
   if (pot.stage === 'roll') {
     const balls = `<i style="--c:${colour}"></i>`.repeat(pot.taps * 3);
-    return row(`2. Roll little pearls (${pot.taps}/${ROLL_TAPS})`, button('roll', 1, '🤏 Roll some')) +
+    return row(`2. Roll little pearls (${pot.taps}/${perks(save).roll})`, button('roll', 1, '✋ Roll some')) +
       `<div class="tray">${balls}</div>`;
   }
   return row('3. Boil them. Scoop when the bar is full!',
@@ -114,30 +119,39 @@ function pearlStation() {
      ${button('lift', 1, '🥄 Scoop them out', 'class="big"')}`);
 }
 
+// The tea colour with cream stirred in.
+function milky(colour) {
+  const cream = [255, 244, 221];
+  const mixed = cream.map((c, i) => Math.round(parseInt(colour.substr(1 + i * 2, 2), 16) * .55 + c * .45));
+  return `rgb(${mixed.join(',')})`;
+}
+
 function renderCup() {
   const el = $('cup');
   const filled = cup.tea ? 70 : 0;
   const base = cup.tea ? TEAS[cup.tea].colour : 'transparent';
-  const liquid = cup.milk === 'none' ? base : `color-mix(in srgb, ${base} 55%, #fff4dd)`;
+  const liquid = cup.milk === 'none' ? base : milky(base);
   el.innerHTML = `<div class="liquid" style="height:${filled}%;background:${liquid}"></div>` +
-    '<span class="ice">' + '🧊'.repeat(cup.ice) + '</span>' +
+    '<span class="ice">' + '❄️'.repeat(cup.ice) + '</span>' +
     (cup.pearls ? `<span class="pearls" style="--c:${PEARLS[cup.pearls].colour}">${'<i></i>'.repeat(14)}</span>` : '');
 }
 
 function render() {
   $('day').textContent = `Day ${save.day}`;
-  $('coins').textContent = `🪙 ${save.coins}`;
+  $('coins').textContent = `💰 ${save.coins}`;
   $('queue').textContent = `${day.left} waiting`;
-  $('cats').innerHTML = myCats().map(c =>
-    button('pet', c.id, `${sittingCat(c.id)}${customer.petted.has(c.id) ? '💕' : c.name}`,
-      `class="cat" aria-label="Pet ${c.name}" ${customer.petted.has(c.id) ? 'disabled' : ''}`)).join('');
+  syncCats();
   renderRoom();
   $('face').innerHTML = character(customer.face, customer.colour);
   $('ticket').innerHTML = ticket(customer.order);
   $('tab-drink').setAttribute('aria-pressed', station === 'drink');
   $('tab-pearls').setAttribute('aria-pressed', station === 'pearls');
   $('bench').innerHTML = station === 'drink' ? drinkStation() : pearlStation();
-  $('work').hidden = decorating;
+  $('work').hidden = decorating || upgrading || adopting;
+  $('adopt').hidden = !adopting;
+  if (adopting) $('adopt').innerHTML = adoptPanel();
+  $('upgrades').hidden = !upgrading;
+  if (upgrading) $('upgrades').innerHTML = upgradePanel();
   $('decorate').hidden = !decorating;
   if (decorating) $('decorate').innerHTML = decorPanel();
   renderCup();
@@ -147,9 +161,46 @@ function render() {
 // The parts that change continuously, updated without rebuilding buttons.
 function meters() {
   if ($('sugar-fill')) $('sugar-fill').style.width = `${cup.sugar / 1.2}%`;
-  if ($('boil-fill')) $('boil-fill').style.width = `${pot.seconds / BOIL_SECONDS * 100}%`;
+  if ($('boil-fill')) $('boil-fill').style.width = `${pot.seconds / perks(save).boil * 100}%`;
   $('tab-pearls').textContent = pot.stage !== 'boil' ? '⚫ Pearl kitchen'
-    : doneness(pot.seconds) === 'chewy' ? '✅ Pearls ready!' : '⏳ Pearls boiling';
+    : doneness(pot.seconds, perks(save).boil) === 'chewy' ? '✅ Pearls ready!' : '⏳ Pearls boiling';
+}
+
+// Cats keep their places when the screen redraws, so they are added once and then moved.
+function syncCats() {
+  const mine = myCats();
+  [...$('cats').children].forEach(el => {
+    if (!mine.some(c => c.id === el.dataset.value)) el.remove();
+  });
+  mine.forEach(c => {
+    let el = $('cats').querySelector(`[data-value="${c.id}"]`);
+    if (!el) {
+      el = document.createElement('button');
+      el.className = 'cat';
+      el.dataset.act = 'pet';
+      el.dataset.value = c.id;
+      el.innerHTML = `<span class="look">${sittingCat(c.id)}${walkingCat(c.id)}</span><small></small>`;
+      $('cats').append(el);
+      wanderers[c.id] = newWanderer();
+    }
+    const petted = customer.petted.has(c.id);
+    el.disabled = petted;
+    el.setAttribute('aria-label', `Pet ${c.name}`);
+    el.querySelector('small').textContent = petted ? '💕' : c.name;
+  });
+  placeCats(0);
+}
+
+function placeCats(seconds) {
+  [...$('cats').children].forEach(el => {
+    const cat = wanderers[el.dataset.value];
+    if (!calm.matches) wander(cat, seconds);
+    el.style.left = `${cat.x}%`;
+    el.style.top = `${cat.y}%`;
+    el.style.zIndex = Math.round(cat.y);
+    el.classList.toggle('walking', !!cat.to);
+    el.classList.toggle('leftward', cat.left);
+  });
 }
 
 function renderRoom() {
@@ -164,11 +215,38 @@ function renderRoom() {
   }).join('');
 }
 
+function upgradeTiles(attr) {
+  return Object.keys(UPGRADES).map(id => {
+    const u = UPGRADES[id];
+    const have = upgradeLevel(save, id);
+    const price = u.prices[have];
+    const stars = u.prices.map((_, i) => (i < have ? '★' : '☆')).join('');
+    return `<button ${attr(id)} ${!price || save.coins < price ? 'disabled' : ''}>
+      <span>${u.icon}</span>${u.name} ${stars}<small>${u.about}</small><small>${price ? `💰 ${price}` : '✅ All done'}</small></button>`;
+  }).join('');
+}
+
+function catTiles(attr) {
+  return SHOP.filter(i => i.kind === 'cat').map(i => {
+    const owned = has(save, i.id);
+    return `<button ${attr(i.id)} ${owned || save.coins < i.cost ? 'disabled' : ''}>
+      <span class="portrait">${sittingCat(i.id)}</span>${i.name.replace('Adopt ', '')}<small>${owned ? '✅ Yours' : `💰 ${i.cost}`}</small></button>`;
+  }).join('');
+}
+
+const adoptPanel = () => `<p>Each new friend wanders round your café. Pet them for bigger tips!</p>
+  <div class="grid">${catTiles(id => `data-act="adopt" data-value="${id}"`)}</div>
+  <div class="bar">${button('cattery', 0, '✔️ Back to work', 'class="big"')}</div>`;
+
+const upgradePanel = () => `<p>Better equipment for your café.</p>
+  <div class="grid">${upgradeTiles(id => `data-act="upgrade" data-value="${id}"`)}</div>
+  <div class="bar">${button('upgrades', 0, '✔️ Back to work', 'class="big"')}</div>`;
+
 function decorPanel() {
   const tile = i => {
     const owned = has(save, i.id);
     const out = owned && !save.hidden.includes(i.id);
-    const note = !owned ? `🪙 ${i.cost}` : out ? '✅ In the café' : '📦 Put away';
+    const note = !owned ? `💰 ${i.cost}` : out ? '✅ In the café' : '📦 Put away';
     return button('decor', i.id, `<span>${DECOR_ART[i.id] ? DECOR_ART[i.id]() : i.icon}</span>${i.name}<small>${note}</small>`,
       !owned && save.coins < i.cost ? 'disabled' : '');
   };
@@ -180,7 +258,7 @@ function decorPanel() {
     '</div>').join('');
   const styles = (kind, list) => Object.entries(list).map(([id, [name, cost]]) => {
     const owned = !cost || has(save, `${kind}-${id}`);
-    return button(kind, id, owned ? name : `${name} 🪙 ${cost}`,
+    return button(kind, id, owned ? name : `${name} 💰 ${cost}`,
       `aria-pressed="${save[kind] === id}" ${!owned && save.coins < cost ? 'disabled' : ''}`);
   }).join('');
   return `<p>Drag things around the room to put them where you like. Tap one below to buy it or put it away.</p>
@@ -210,6 +288,7 @@ function serve() {
   day.stars += stars;
   day.served++;
   persist();
+  sound(stars === 3 ? 'chime' : 'coins');
 
   const verdict = stars === 3 ? 'Purr-fect!' : stars === 2 ? 'Yummy!' : 'Hmm...';
   say(`${customer.face} ${verdict} ${'⭐'.repeat(stars)} +${coins} coins` +
@@ -222,6 +301,7 @@ function serve() {
 const actions = {
   tea: v => { cup.tea = v; cup.shaken = false; cup.shakes = 0; },
   milk: v => { cup.milk = v; },
+  sugar: v => { cup.sugar = Number(v); },
   ice: () => { cup.ice = Math.min(cup.ice + 1, 5); },
   scoop: f => {
     if (cup.pearls || !jars[f]) return say('This cup already has pearls. Start over to change them.');
@@ -231,17 +311,17 @@ const actions = {
   },
   shake: () => {
     if (!cup.tea) return say('Put some tea in the cup first!');
-    cup.shaken = ++cup.shakes >= 5;
-    $('cup').animate([{ rotate: '-14deg' }, { rotate: '14deg' }, { rotate: '0deg' }], 220);
+    cup.shaken = ++cup.shakes >= perks(save).shakes;
+    $('cup').animate([{ transform: 'rotate(-14deg)' }, { transform: 'rotate(14deg)' }, { transform: 'rotate(0deg)' }], 220);
   },
   dump: () => { cup = emptyCup(); },
   serve,
   flavour: f => { pot = { stage: 'knead', flavour: f, taps: 0 }; },
-  knead: () => { if (++pot.taps >= DOUGH_TAPS) pot = { ...pot, stage: 'roll', taps: 0 }; },
-  roll: () => { if (++pot.taps >= ROLL_TAPS) pot = { ...pot, stage: 'boil', seconds: 0 }; },
+  knead: () => { if (++pot.taps >= perks(save).knead) pot = { ...pot, stage: 'roll', taps: 0 }; },
+  roll: () => { if (++pot.taps >= perks(save).roll) pot = { ...pot, stage: 'boil', seconds: 0 }; },
   lift: () => {
-    const texture = doneness(pot.seconds);
-    jars[pot.flavour] = { scoops: 3, texture };
+    const texture = doneness(pot.seconds, perks(save).boil);
+    jars[pot.flavour] = { scoops: perks(save).scoops, texture };
     say(texture === 'chewy' ? 'Perfect chewy pearls! 🎉'
       : `Those pearls are a bit ${texture}. You can boil another batch.`);
     pot = { stage: 'choose' };
@@ -249,6 +329,7 @@ const actions = {
   },
   pet: id => {
     customer.petted.add(id);
+    Object.assign(wanderers[id], { to: null, rest: 3 });     // stays put to be fussed over
     say(`Purrrr! ${customer.face} loves the kitty. Bonus tip for a good drink!`);
     const target = document.querySelector(`[data-act="pet"][data-value="${id}"]`);
     sparkle(target, 10);
@@ -256,7 +337,35 @@ const actions = {
   tab: v => { station = v; },
   decorate: () => {
     decorating = !decorating;
+    upgrading = false;
+    adopting = false;
     say(decorating ? 'Time to make your café pretty! 🎨' : 'Back to work!');
+  },
+  upgrades: () => {
+    upgrading = !upgrading;
+    decorating = false;
+    adopting = false;
+    say(upgrading ? 'What shall we improve?' : 'Back to work!');
+  },
+  upgrade: id => {
+    if (!buyUpgrade(save, id)) return;
+    persist();
+    say(`${UPGRADES[id].icon} ${UPGRADES[id].name} upgraded!`);
+    sparkle($('room'), 18, 70);
+  },
+  cattery: () => {
+    adopting = !adopting;
+    decorating = upgrading = false;
+    say(adopting ? 'Who would like a home? 🐱' : 'Back to work!');
+  },
+  adopt: id => {
+    const item = SHOP.find(i => i.id === id);
+    if (has(save, id) || save.coins < item.cost) return;
+    save.coins -= item.cost;
+    save.owned.push(id);
+    persist();
+    say(`Welcome home, ${item.name.replace('Adopt ', '')}! 💕`);
+    sparkle($('room'), 25, 90);
   },
   decor: id => {
     const item = DECOR.find(i => i.id === id);
@@ -279,7 +388,12 @@ const actions = {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
   if (!b || b.disabled) return;
+  const noise = { tea: 'pour', milk: 'pour', ice: 'clink', scoop: 'pop', shake: 'whoosh', dump: 'splash',
+    knead: 'squish', roll: 'pop', lift: 'splash', pet: 'meow', sugar: 'clink' }[b.dataset.act];
+  if (noise) sound(noise);
+  const before = save.coins;
   actions[b.dataset.act](b.dataset.value);
+  if (save.coins < before) sound('coins');
   if (!$('cafe').hidden) render();
 });
 
@@ -328,10 +442,16 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keyup', () => { pouring = false; });
 window.addEventListener('blur', () => { pouring = false; });
 
+let pourWait = 0;
 function tick(seconds) {
   if ($('cafe').hidden) return;
-  if (pouring && station === 'drink') cup.sugar = Math.min(120, cup.sugar + seconds * 40);
-  if (pot.stage === 'boil') pot.seconds = Math.min(BOIL_SECONDS, pot.seconds + seconds);
+  if (pouring && station === 'drink') {
+    cup.sugar = Math.min(120, cup.sugar + seconds * 40);
+    pourWait -= seconds;
+    if (pourWait <= 0) { pourWait = .1; sound('pour'); }
+  }
+  if (pot.stage === 'boil') pot.seconds = Math.min(perks(save).boil, pot.seconds + seconds);
+  placeCats(seconds);
   meters();
 }
 
@@ -348,15 +468,23 @@ function endDay() {
 }
 
 function renderShop() {
-  $('wallet').textContent = `🪙 ${save.coins} to spend`;
-  $('shop').innerHTML = SHOP.map(i => {
+  $('wallet').textContent = `💰 ${save.coins} to spend`;
+  $('shop').innerHTML = SHOP.filter(i => i.kind !== 'cat').map(i => {
     const owned = has(save, i.id);
     return `<button data-buy="${i.id}" ${owned || save.coins < i.cost ? 'disabled' : ''}>
-      <span>${i.icon}</span>${i.name}<small>${owned ? '✅ Yours' : `🪙 ${i.cost}`}</small></button>`;
-  }).join('');
+      <span>${i.icon}</span>${i.name}<small>${owned ? '✅ Yours' : `💰 ${i.cost}`}</small></button>`;
+  }).join('') + catTiles(id => `data-buy="${id}"`) + upgradeTiles(id => `data-upgrade="${id}"`);
 }
 
 $('shop').addEventListener('click', e => {
+  const up = e.target.closest('[data-upgrade]');
+  if (up) {
+    if (!buyUpgrade(save, up.dataset.upgrade)) return;
+    sound('coins');
+    persist();
+    sparkle(up, 18, 70);
+    return renderShop();
+  }
   const b = e.target.closest('[data-buy]');
   const item = b && SHOP.find(i => i.id === b.dataset.buy);
   if (!item || has(save, item.id) || save.coins < item.cost) return;
@@ -364,6 +492,7 @@ $('shop').addEventListener('click', e => {
   save.owned.push(item.id);
   persist();
   sparkle(b, 18, 70);
+  sound('coins');
   renderShop();
 });
 $('open').addEventListener('click', startDay);
@@ -387,7 +516,7 @@ $('reset').addEventListener('click', () => {
 let last = null;
 function frame(time) {
   // Capped so that time doesn't leap after the tab has been hidden.
-  tick(Math.min((time - (last ?? time)) / 1000, .1));
+  tick(Math.min((time - (last === null ? time : last)) / 1000, .1));
   last = time;
   requestAnimationFrame(frame);
 }

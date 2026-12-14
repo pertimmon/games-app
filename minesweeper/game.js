@@ -63,7 +63,7 @@ function draw() {
       `Row ${Math.floor(i / size()) + 1}, column ${i % size() + 1}: ${label}`);
   });
   $('left').textContent = `😴 ${LEVELS[level].cats - flags.size - woken.size}`;
-  $('hearts').textContent = '💖'.repeat(hearts) + '🤍'.repeat(3 - hearts);
+  $('hearts').textContent = '💖'.repeat(hearts) + '🖤'.repeat(3 - hearts);
   $('timer').textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   $('hint').disabled = over || !field;
 }
@@ -74,10 +74,12 @@ function reveal(i) {
   if (field.cats.has(i)) {
     woken.add(i);
     hearts--;
+    sound('meow');
     return false;
   }
   const before = new Set(opened);
   openFrom(field, i, opened);
+  sound('pop');
   for (const j of opened) {
     flags.delete(j);
     if (!before.has(j)) sparkle(grid.children[j], 2, 20);
@@ -90,6 +92,7 @@ function finish(awake) {
   if (hearts === 0) {
     over = true;
     buddy('🙀');
+    sound('lose');
     $('message').textContent = 'The cats are all awake! Want to try again?';
   } else if (opened.size === size() * size() - field.cats.size) {
     over = true;
@@ -108,6 +111,7 @@ function finish(awake) {
 function toggleFlag(i) {
   if (over || !field || opened.has(i) || woken.has(i)) return;
   if (!flags.delete(i)) flags.add(i);
+  sound('clink');
   draw();
 }
 
@@ -142,6 +146,7 @@ function hint() {
     flags.delete(wrong);
     $('message').textContent = 'That paw was in the wrong spot, so I took it away.';
     sparkle(grid.children[wrong], 10);
+    sound('chime');
     return draw();
   }
   const known = new Set(woken);
@@ -171,13 +176,14 @@ grid.addEventListener('contextmenu', e => {
   if (b) toggleFlag(+b.dataset.i);
 });
 document.addEventListener('keydown', e => {
-  const b = e.target.closest?.('#field button');
+  const b = e.target.closest && e.target.closest('#field button');
   if (!b || e.metaKey || e.ctrlKey || e.altKey) return;
   const i = +b.dataset.i;
   const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -size(), ArrowDown: size() }[e.key];
   if (step) {
     e.preventDefault();
-    grid.children[i + step]?.focus();
+    const next = grid.children[i + step];
+    if (next) next.focus();
   } else if (e.key.toLowerCase() === 'f') {
     toggleFlag(i);
   }

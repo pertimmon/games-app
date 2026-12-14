@@ -24,6 +24,28 @@
     check(['black', 'green'].includes(o.tea) && ['brown', 'none'].includes(o.pearls), 'locked items not ordered');
   }
 
+  const rich = { ...newSave(), coins: 5000 };
+  check(perks(newSave()).scoops === 3 && perks(newSave()).shakes === 5, 'starting equipment');
+  check(!buyUpgrade(newSave(), 'pot'), 'cannot buy without coins');
+  Object.keys(UPGRADES).forEach(id => {
+    while (buyUpgrade(rich, id)) {}
+    check(upgradeLevel(rich, id) === UPGRADES[id].prices.length, id + ' stops at the top step');
+  });
+  const best = perks(rich);
+  check(best.scoops === 8 && best.boil === 2 && best.knead === 2 && best.roll === 2 && best.shakes === 1 && best.autoSugar, 'best equipment');
+  check(payment(rich, 100, 0) === payment(newSave(), 100, 0) + 9 && payment(rich, 50, 0) === 7, 'tip jar');
+  check(doneness(2, best.boil) === 'chewy', 'speedy stove');
+
+  const stroll = newWanderer();
+  let walked = false, sat = false, inside = true;
+  for (let i = 0; i < 6000; i++) {
+    wander(stroll, 1 / 30);
+    if (stroll.to) walked = true; else sat = true;
+    inside = inside && stroll.x >= ROAM.x[0] && stroll.x <= ROAM.x[1] && stroll.y >= ROAM.y[0] && stroll.y <= ROAM.y[1];
+  }
+  check(walked && sat && inside, 'cats stroll and sit, and stay on the floor');
+  check(SHOP.filter(i => i.kind === 'cat').length === 6, 'six cats to adopt');
+
   print(failures ? failures + ' failure(s)' : 'all tests passed');
   if (failures) throw new Error('tests failed');
 })();

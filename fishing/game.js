@@ -18,7 +18,7 @@ const say = text => { $('message').textContent = text; };
 const fishing = () => !!cast && cast.phase !== 'done';
 
 function hud() {
-  $('coins').textContent = `🪙 ${save.coins}`;
+  $('coins').textContent = `💰 ${save.coins}`;
   $('basket').textContent = `🧺 ${cast ? cast.catch.length : 0}/${basketSize(save)}`;
   $('depth').textContent = `📏 ${Math.round((cast ? cast.depth : 0) / 10)}/${lineLength(save) / 10} m`;
   $('wish').textContent = cast ? `The cat is wishing for a ${cast.wish.name} (double coins!)` : '';
@@ -26,7 +26,7 @@ function hud() {
   for (const [kind, label] of [['line', '🧵 Longer line'], ['basket', '🧺 Bigger basket']]) {
     const full = save[kind] >= MAX_LEVEL;
     const b = $(`buy-${kind}`);
-    b.textContent = full ? `${label}: maxed!` : `${label} 🪙 ${upgradeCost(save, kind)}`;
+    b.textContent = full ? `${label}: maxed!` : `${label} 💰 ${upgradeCost(save, kind)}`;
     b.disabled = full || fishing() || save.coins < upgradeCost(save, kind);
   }
 }
@@ -36,20 +36,23 @@ function startCast() {
   cast = newCast(save);
   target = 50;
   say('Down it goes! Steer around the old boots.');
+  sound('splash');
   hud();
 }
 
 function react(events) {
   for (const e of events) {
-    if (e === 'snag') say('Snagged a boot! Reeling up. Now catch some fish!');
+    if (e === 'snag') { sound('hurt'); say('Snagged a boot! Reeling up. Now catch some fish!'); }
     else if (e === 'bottom') say('All the way down! Now catch fish on the way up.');
     else if (e === 'fish') {
+      sound('pop');
       const f = cast.catch[cast.catch.length - 1];
       say(`Got a ${f.name}!${f === cast.wish ? ' Just what the cat wanted!' : ''}`);
       const box = canvas.getBoundingClientRect(), unit = box.width / POND_W;
       sparkle({ getBoundingClientRect: () => ({ left: box.left + cast.x * unit,
         top: box.top + (cast.depth - camera) * unit, width: 0, height: 0 }) }, 8, 30);
     } else if (e === 'landed') {
+      sound(cast.catch.length ? 'coins' : 'lose');
       const coins = sell(save, cast);
       persist();
       say(cast.catch.length ? `You caught ${cast.catch.length} fish and earned ${coins} coins!` : 'Nothing this time. Cast again!');
@@ -163,7 +166,7 @@ function draw() {
 }
 
 function frame(time) {
-  const dt = Math.min((time - (last ?? time)) / 1000, .05);
+  const dt = Math.min((time - (last === null ? time : last)) / 1000, .05);
   last = time;
   clock += dt;
   if (fishing()) {
@@ -199,6 +202,7 @@ for (const kind of ['line', 'basket']) {
     if (!buy(save, kind)) return;
     persist();
     sparkle(e.target, 16, 60);
+    sound('coins');
     e.target.blur();
     cast = null;
     say(kind === 'line' ? 'Your line reaches deeper now!' : 'Your basket holds one more fish!');

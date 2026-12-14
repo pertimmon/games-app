@@ -118,7 +118,7 @@ function refresh() {
       const done = sameRuns(clue, now[kind][i]);
       const th = board.querySelector(`th[data-${attr}="${i}"]`);
       // Celebrate a line the moment the player completes it.
-      if (done && history.length && !th.classList.contains('done')) { sparkle(th, 14, 45); buddy('😸'); }
+      if (done && history.length && !th.classList.contains('done')) { sparkle(th, 14, 45); buddy('😸'); sound('chime'); }
       th.classList.toggle('done', done);
       all = all && done;
     });
@@ -172,7 +172,8 @@ function paint(r, c, value, changes) {
   changes.push([r, c, marks[r][c]]);
   marks[r][c] = value;
   started = true;
-  if (value === FILLED) sparkle(cellAt(r, c));
+  if (value === FILLED) { sparkle(cellAt(r, c)); sound('pop'); }
+  else sound('tap');
 }
 
 function beginStroke(r, c, wanted) {
@@ -294,8 +295,10 @@ function highlight(r, c) {
   board.querySelector(`th[data-col="${c}"]`).classList.add('active');
 }
 
-const cellFromPoint = e =>
-  document.elementFromPoint(e.clientX, e.clientY)?.closest('#board td');
+const cellFromPoint = e => {
+  const under = document.elementFromPoint(e.clientX, e.clientY);
+  return under && under.closest('#board td');
+};
 
 board.addEventListener('pointerdown', e => {
   const td = e.target.closest('td');

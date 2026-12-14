@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pearl Pop</title>
+  <link rel="stylesheet" href="../nonogram/style.css">
+  <style>
+    #jar { display: block; width: 96vw; max-width: 440px; margin: 10px auto; border: 4px solid var(--heavy);
+      border-radius: 20px; touch-action: none; user-select: none; -webkit-user-select: none; }
+    .bar button { margin: 3px; color: #fff; }
+    #next { color: #2b1a55; }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="home" href="../index.html">← All games</a>
+    <h1>✨ Pearl Pop ✨</h1>
+    <div class="status"><span id="level"></span><span id="points"></span><span id="drop"></span></div>
+    <canvas id="jar" role="img" aria-label="A jar of boba pearls and a cat ready to launch another"></canvas>
+    <p id="message" role="status"></p>
+    <div class="bar">
+      <button id="next" hidden></button>
+      <button id="swap">🔄 Swap pearls</button>
+      <button id="restart">↻ Restart</button>
+    </div>
+    <p class="help">
+      Drag to aim and let go to shoot. Match 3 or more of a colour to pop them!<br>
+      On a keyboard: <kbd>←</kbd> <kbd>→</kbd> to aim, <kbd>Space</kbd> to shoot. No timer, take your time.
+    </p>
+  </main>
+  <script src="../compat.js"></script>
+  <script src="../nonogram/fx.js"></script>
+  <script src="../sfx.js"></script>
+  <script src="logic.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

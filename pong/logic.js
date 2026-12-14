@@ -24,6 +24,40 @@ function newMatch(random = Math.random, first = random() < .5 ? 0 : 1) {
 // Paws speed up too on fast settings, though not as much as the yarn.
 const paddleSpeed = pace => PADDLE.speed * Math.max(1, Math.sqrt(pace));
 
+// The computer cat. `speed` is how hard it runs, `wakes` is how close the yarn must be
+// before it notices, `wobble` is how far off its aim can be, `plans` means it foresees bounces.
+const ROBOTS = {
+  easy: { speed: .3, wakes: 35, wobble: 24, plans: false },
+  medium: { speed: .55, wakes: 60, wobble: 17, plans: false },
+  hard: { speed: .9, wakes: 100, wobble: 12.5, plans: true },
+};
+
+// Where the yarn will be, top to bottom, after bouncing its way across to x.
+function landing(ball, x) {
+  const span = COURT.h - 2 * BALL.r;
+  const y = ball.y - BALL.r + ball.vy * (x - ball.x) / ball.vx;
+  const folded = ((y % (2 * span)) + 2 * span) % (2 * span);
+  return BALL.r + (folded > span ? 2 * span - folded : folded);
+}
+
+// The computer's move for the right-hand paw: between -1 (up) and 1 (down).
+function computerMove(state, level, dt, pace = 1, random = Math.random) {
+  const robot = ROBOTS[level];
+  const ball = state.ball;
+  let target = COURT.h / 2;
+  if (ball.vx <= 0) state.aim = undefined;     // a fresh guess for every return
+  else {
+    if (state.aim === undefined) state.aim = (random() - .5) * 2 * robot.wobble;
+    if (COURT.w - ball.x < robot.wakes) {
+      target = (robot.plans ? landing(ball, COURT.w - PADDLE.inset - BALL.r) : ball.y) + state.aim;
+    }
+  }
+  // Ease in to the target so the paw doesn't jitter.
+  const step = paddleSpeed(pace) * dt;
+  const move = step ? (target - state.paddles[1]) / step : 0;
+  return Math.max(-robot.speed, Math.min(robot.speed, move));
+}
+
 // Move on by `dt` seconds. `pace` scales how fast the yarn travels. moves = [-1|0|1, -1|0|1] for up, still, down.
 // Returns 'hit', 'point' or null.
 function update(state, dt, moves, random = Math.random, pace = 1) {

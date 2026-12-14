@@ -3,16 +3,18 @@ const canvas = $('board');
 const ctx = canvas.getContext('2d');
 const BEST_KEY = 'clawflip.best';
 const VIEW = { w: 130, h: 100 };
-const FRUIT = [
-  { skin: '#e8356f', flesh: '#ff8fab' },   // strawberry
-  { skin: '#ff9f1a', flesh: '#ffd27a' },   // orange
-  { skin: '#3f9b52', flesh: '#ff5a6e' },   // melon
-  { skin: '#8a5cd6', flesh: '#d9b8ff' },   // grape
-];
-
-let game, pieces = [], camera = 0, last = null;
+let game, pieces = [], camera = 0, last = null, splashed = false;
 let best = 0;
 try { best = Number(localStorage.getItem(BEST_KEY)) || 0; } catch {}
+
+const PURSE_KEY = 'clawflip.purse';
+let purse = { fruit: 0, owned: ['ginger'], using: 'ginger' };
+try {
+  const saved = JSON.parse(localStorage.getItem(PURSE_KEY));
+  if (saved && saved.owned) purse = saved;
+} catch {}
+const keepPurse = () => { try { localStorage.setItem(PURSE_KEY, JSON.stringify(purse)); } catch {} };
+const skin = () => CLAWS.find(c => c.id === purse.using) || CLAWS[0];
 
 const say = text => { $('message').textContent = text; };
 
@@ -23,15 +25,24 @@ function start(level, score = 0) {
   pieces = [];
   camera = game.claw.x - 40;
   $('again').hidden = true;
-  say('Tap the board or press Space to flip!');
+  say(`${themeOf(level).name}! Tap the board or press Space to flip.`);
   hud();
 }
 
 function hud() {
-  $('level').textContent = `Level ${game.level}`;
+  $('level').textContent = `Level ${game.level}: ${themeOf(game.level).name}`;
+  $('flips').textContent = `Flips ${'●'.repeat(game.flips)}${'○'.repeat(FLIPS - game.flips)}`;
   $('score').textContent = `🍓 ${game.carried + game.score}`;
-  $('hearts').textContent = '💖'.repeat(game.hearts) + '🤍'.repeat(HEARTS - game.hearts);
+  $('hearts').textContent = '💖'.repeat(game.hearts) + '🖤'.repeat(HEARTS - game.hearts);
   $('best').textContent = `Best: ${best}`;
+  $('purse').textContent = `You have 🍓 ${purse.fruit} to spend`;
+  $('claws').innerHTML = CLAWS.map(c => {
+    const owned = purse.owned.includes(c.id);
+    const using = purse.using === c.id;
+    return `<button data-claw="${c.id}" ${using || (!owned && purse.fruit < c.price) ? 'disabled' : ''} class="${using ? 'using' : ''}">
+      <i style="background:${c.fur};border-color:${c.blade}"></i>${c.name}
+      <small>${using ? 'In use' : owned ? 'Use' : `🍓 ${c.price}`}</small></button>`;
+  }).join('');
 }
 
 function finishUp() {
@@ -48,18 +59,28 @@ function finishUp() {
 function react(events) {
   for (const e of events) {
     if (e.fruit) {
+      sound('slice');
       for (const side of [-1, 1]) {
         pieces.push({ x: e.fruit.x, y: e.fruit.y, vx: side * 14 + 10, vy: -25, side, turn: 0, kind: e.fruit.kind });
       }
-      burst(e.fruit, 4);
+      burst(e.fruit, worth(e.fruit.kind) > 1 ? 14 : 4);
+      purse.fruit += worth(e.fruit.kind);
+      keepPurse();
+    } else if (e === 'splash') {
+      splashed = true;
+      sound('splash');
     } else if (e === 'ouch') {
-      say(game.phase === 'over' ? 'Out of hearts! Have another go.' : 'Oops! Back to your last landing.');
+      sound(game.phase === 'over' ? 'lose' : 'hurt');
+      const oops = splashed ? 'Splash! Cats hate water!' : 'Oops!';
+      splashed = false;
+      say(game.phase === 'over' ? `${oops} Out of hearts, have another go.` : `${oops} Back to your last landing.`);
       if (game.phase === 'over') finishUp();
     } else if (e === 'finish') {
       say(`Purr-fect! ×${game.multiplier} bonus!`);
       confetti();
       finishUp();
-    } else if (e === 'stick') say('');
+    } else if (e === 'stick') { sound('thud'); say(''); }
+    else if (e === 'bounce') sound('bounce');
   }
   if (events.length) hud();
 }
@@ -82,7 +103,8 @@ function drawClaw(c) {
   ctx.save();
   ctx.translate(c.x, c.y);
   ctx.rotate(c.a);
-  ctx.fillStyle = '#f4f6ff';
+  const look = skin();
+  ctx.fillStyle = look.blade;
   ctx.strokeStyle = '#7b7fb5';
   ctx.lineWidth = .5;
   ctx.beginPath();
@@ -90,9 +112,23 @@ function drawClaw(c) {
   ctx.quadraticCurveTo(7, -5, HALF + 1, 0);
   ctx.quadraticCurveTo(5, -.5, -1, 2.5);
   ctx.fill(); ctx.stroke();
-  oval(-5, 0, 5, 4.2, '#f7a440');
-  for (const [x, y] of [[-1.2, -2.6], [-.3, 0], [-1.2, 2.6]]) oval(x, y, 1.4, 1.3, '#ffbe66');
+  oval(-5, 0, 5, 4.2, look.fur);
+  for (const [x, y] of [[-1.2, -2.6], [-.3, 0], [-1.2, 2.6]]) oval(x, y, 1.4, 1.3, look.toe);
   oval(-5.8, 0, 1.8, 1.6, '#ff9ccf');
+  ctx.restore();
+}
+
+// `side` draws just the left (-1) or right (1) half of a treat.
+function drawTreat(x, y, kind, turn = 0, side = 0) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(turn);
+  if (side) {
+    ctx.beginPath();
+    ctx.rect(side < 0 ? -8 : .4, -8, 7.6, 16);
+    ctx.clip();
+  }
+  ctx.drawImage(TREAT_ART[kind], -6.5, -6.5, 13, 13);
   ctx.restore();
 }
 
@@ -103,7 +139,8 @@ function draw() {
     canvas.height = Math.round(width * VIEW.h / VIEW.w);
   }
   ctx.setTransform(width / VIEW.w, 0, 0, width / VIEW.w, 0, 0);
-  ctx.fillStyle = '#2d2166';
+  const theme = themeOf(game.level);
+  ctx.fillStyle = theme.sky;
   ctx.fillRect(0, 0, VIEW.w, VIEW.h);
   for (let i = 0; i < 30; i++) oval(((i * 47 - camera * .2) % 140 + 140) % 140, (i * 31) % 70, .35, .35, '#ffffff99');
   ctx.translate(-camera, 0);
@@ -116,36 +153,39 @@ function draw() {
     ctx.font = 'bold 7px sans-serif';
     ctx.fillText(label, game.finish + 3, (top + bottom) / 2 + 2);
   });
+  // Water at the bottom; the wood is drawn over it, so it only shows in the gaps.
+  const ripple = performance.now() / 300;
+  ctx.fillStyle = '#2f8fd8';
+  ctx.fillRect(camera, WATER, VIEW.w, VIEW.h - WATER);
+  for (let i = -1; i < 22; i++) {
+    const x = Math.floor(camera / 7) * 7 + i * 7;
+    oval(x, WATER + Math.sin(ripple + x) * .6, 3, .8, '#9fe4ff');
+  }
   for (const p of game.platforms) {
-    ctx.fillStyle = '#a86f42';
-    ctx.fillRect(p.x1, p.y, p.x2 - p.x1, VIEW.h - p.y);
-    ctx.fillStyle = '#d99a62';
+    ctx.fillStyle = theme.wood;
+    ctx.fillRect(p.x1, p.y, p.x2 - p.x1, p.bob ? 8 : VIEW.h - p.y);
+    ctx.fillStyle = theme.top;
     ctx.fillRect(p.x1, p.y, p.x2 - p.x1, 3);
   }
   for (const k of game.cucumbers) {
     oval(k.x, k.y, 3, 4.5, '#4fb862');
     for (const side of [-1, 1]) { oval(k.x + side * 1.1, k.y - 1, .9, 1, '#fff'); oval(k.x + side, k.y - .9, .45, .55, '#1a1030'); }
+    // Angry eyebrows, so they don't look like something tasty.
+    ctx.strokeStyle = '#1a1030';
+    ctx.lineWidth = .6;
+    ctx.beginPath();
+    for (const side of [-1, 1]) { ctx.moveTo(k.x + side * 2.3, k.y - 3); ctx.lineTo(k.x + side * .3, k.y - 1.9); }
+    ctx.stroke();
   }
   for (const f of game.fruit) {
-    if (f.cut) continue;
-    oval(f.x, f.y, 5, 5, FRUIT[f.kind].skin);
-    oval(f.x - 1.5, f.y - 1.8, 1.4, 1, '#ffffffaa');
-    oval(f.x + 1, f.y - 5, 2, 1, '#4ca85a');
+    if (!f.cut) drawTreat(f.x, f.y, f.kind);
   }
-  for (const p of pieces) {
-    ctx.save();
-    ctx.translate(p.x, p.y);
-    ctx.rotate(p.turn);
-    const half = p.side < 0 ? [Math.PI / 2, Math.PI * 1.5] : [-Math.PI / 2, Math.PI / 2];
-    oval(0, 0, 5, 5, FRUIT[p.kind].skin, ...half);
-    oval(0, 0, 3.8, 3.8, FRUIT[p.kind].flesh, ...half);
-    ctx.restore();
-  }
+  for (const p of pieces) drawTreat(p.x, p.y, p.kind, p.turn, p.side);
   drawClaw(game.claw);
 }
 
 function frame(time) {
-  const dt = Math.min((time - (last ?? time)) / 1000, .033);
+  const dt = Math.min((time - (last === null ? time : last)) / 1000, .033);
   last = time;
   react(update(game, dt));
   for (const p of pieces) { p.vy += GRAVITY * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.turn += p.side * 5 * dt; }
@@ -157,8 +197,11 @@ function frame(time) {
 
 function go() {
   if (game.phase !== 'play') return;
+  const flips = game.flips;
   flip(game);
   say('');
+  if (game.flips < flips) sound('whoosh');
+  hud();
 }
 canvas.addEventListener('pointerdown', e => { e.preventDefault(); go(); });
 document.addEventListener('keydown', e => {
@@ -172,6 +215,16 @@ $('again').addEventListener('click', e => {
   else start(game.level);
 });
 $('restart').addEventListener('click', e => { e.target.blur(); start(1); });
+$('claws').addEventListener('click', e => {
+  const b = e.target.closest('[data-claw]');
+  if (!b) return;
+  b.blur();
+  const isNew = !purse.owned.includes(b.dataset.claw);
+  if (!chooseClaw(purse, b.dataset.claw)) return;
+  keepPurse();
+  if (isNew) confetti();
+  hud();
+});
 
 start(1);
 requestAnimationFrame(frame);

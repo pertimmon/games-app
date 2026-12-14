@@ -75,6 +75,7 @@ function tick() {
   if (state.over && !state.won) {
     running = false;
     buddy('🙀');
+    sound('lose');
     $('message').textContent =
       `Oops, tangled! You ate ${state.eaten} tuna. Press Restart to try again.`;
     return;
@@ -84,6 +85,7 @@ function tick() {
   steps++;
   if (!ate) return;
 
+  sound('chime');
   buddy('😻');
   if (state.eaten > best) {
     best = state.eaten;
@@ -278,7 +280,7 @@ function draw(time, t) {
 
 function frame(time) {
   if (running) {
-    since += Math.min(time - (last ?? time), 100);
+    since += Math.min(time - (last === null ? time : last), 100);
     if (since >= SPEEDS[speed]) {
       since -= SPEEDS[speed];
       tick();

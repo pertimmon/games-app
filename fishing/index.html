@@ -9,6 +9,7 @@
     #pond { display: block; width: min(94vw, 460px, 58vh); min-width: 270px; aspect-ratio: 100 / 130; margin: 10px auto;
       border: 3px solid var(--heavy); border-radius: 16px; touch-action: none; }
     #wish { min-height: 1.5em; margin: 4px 0; }
+    .no-flex-gap #album figure { margin: 3px; }
     #album { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
     #album figure { margin: 0; width: 80px; font-size: 11px; }
     #album svg { display: block; width: 44px; margin: 0 auto; }
@@ -31,7 +32,9 @@
       Move your mouse or finger over the pond, or use <kbd>←</kbd> <kbd>→</kbd>. <kbd>Space</kbd> casts.
     </p>
   </main>
+  <script src="../compat.js"></script>
   <script src="../nonogram/fx.js"></script>
+  <script src="../sfx.js"></script>
   <script src="logic.js"></script>
   <script src="game.js"></script>
 </body>

@@ -87,7 +87,27 @@ const CATS = {
   biscuit: { fur: '#dba468', patch: '#9a6434' },
   pepper: { fur: '#565066', patch: '#3f3a4e' },
   princess: { fur: '#ffffff', patch: '#ffd9ea', crown: true },
+  domino: { fur: '#ffffff', patch: '#35303f' },
+  nimbus: { fur: '#b9c8ea', patch: '#8397c9' },
+  clover: { fur: '#c9ecc0', patch: '#7fbf74' },
 };
+
+// The same cats seen from the side, walking to the right, with two leg positions.
+function walkingCat(id) {
+  const c = CATS[id] || CATS.mochi;
+  const leg = (x, lean) => stroke(`M${x} 70 L${x + lean} 96`, LINE, 13) + stroke(`M${x} 70 L${x + lean} 96`, c.fur, 8);
+  const legs = lean => leg(30, -lean) + leg(44, lean) + leg(64, -lean) + leg(76, lean);
+  return svg('0 0 120 102',
+    stroke('M24 56 Q0 46 12 20', LINE, 13) + stroke('M24 56 Q0 46 12 20', c.patch, 9) +
+    `<g class="step-a">${legs(9)}</g><g class="step-b">${legs(-2)}</g>` +
+    oval(52, 62, 33, 21, c.fur) +
+    path('M38 43 Q56 40 64 48 Q52 62 40 56Z', c.patch, 'stroke="none"') +
+    path('M68 30 L70 4 L86 20Z', c.fur) + path('M94 20 L110 6 L112 32Z', c.fur) +
+    oval(90, 40, 26, 23, c.fur) +
+    oval(83, 38, 3.5, 5, LINE, 'stroke="none"') + oval(101, 38, 3.5, 5, LINE, 'stroke="none"') +
+    oval(92, 47, 3, 2, '#ff7fa8', 'stroke="none"') + stroke('M86 51 Q92 56 98 51', LINE, 2) +
+    (c.crown ? path('M78 18 L76 0 L84 8 L90 -2 L96 8 L104 0 L102 18Z', '#ffd93d') : ''));
+}
 
 // A resident cat, sitting down with its tail curled round.
 function sittingCat(id) {

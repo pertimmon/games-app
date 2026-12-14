@@ -21,23 +21,27 @@
         <div class="door" aria-hidden="true"></div>
         <div id="items"></div>
         <div id="guest"><div id="face"></div></div>
-        <div id="bubble">🧋 Boba, please!</div>
+        <div id="bubble">🥤 Boba, please!</div>
         <div class="counter"><div id="cup" aria-label="Your cup"></div></div>
         <div id="cats"></div>
       </div>
 
       <ul id="ticket" aria-label="Order"></ul>
 
-      <div class="bar"><button data-act="decorate">🎨 Decorate my café</button></div>
+      <div class="bar"><button data-act="decorate">🎨 Decorate my café</button>
+        <button data-act="upgrades">⭐ Upgrades</button>
+        <button data-act="cattery">🐱 Adopt cats</button></div>
 
       <div id="work">
         <div class="bar">
-          <button id="tab-drink" data-act="tab" data-value="drink">🧋 Drink counter</button>
+          <button id="tab-drink" data-act="tab" data-value="drink">🥤 Drink counter</button>
           <button id="tab-pearls" data-act="tab" data-value="pearls">⚫ Pearl kitchen</button>
         </div>
         <div id="bench"></div>
       </div>
       <div id="decorate" hidden></div>
+      <div id="upgrades" hidden></div>
+      <div id="adopt" hidden></div>
       <p class="help">Match the order for three stars. There's no rush. Pet a cat for a bigger tip.</p>
     </section>
 
@@ -51,7 +55,9 @@
     </section>
   </main>
 
+  <script src="../compat.js"></script>
   <script src="../nonogram/fx.js"></script>
+  <script src="../sfx.js"></script>
   <script src="logic.js"></script>
   <script src="art.js"></script>
   <script src="game.js"></script>

@@ -6,7 +6,20 @@ const NAMES_KEY = 'yarnrally.names';
 try {
   (JSON.parse(localStorage.getItem(NAMES_KEY)) || []).forEach((name, i) => { $(`name${i}`).value = name; });
 } catch {}
-const nameOf = side => $(`name${side}`).value.trim() || ['Ginger', 'Snowy'][side];
+const MODE_KEY = 'yarnrally.mode';
+let mode = 'two';     // or the computer's level: easy, medium, hard
+try { const saved = localStorage.getItem(MODE_KEY); if (ROBOTS[saved]) mode = saved; } catch {}
+const solo = () => mode !== 'two';
+const nameOf = side => (side === 1 && solo() ? 'Robo Cat' : $(`name${side}`).value.trim() || ['Ginger', 'Snowy'][side]);
+
+function showMode() {
+  $('mode').value = mode;
+  $('right-name').hidden = solo();
+  $('left-label').textContent = solo() ? 'Your name' : 'Left player';
+  $('keys').innerHTML = solo()
+    ? 'Move with <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>S</kbd>, or drag on the court.'
+    : 'Left player: <kbd>W</kbd> and <kbd>S</kbd>. Right player: <kbd>↑</kbd> and <kbd>↓</kbd>.<br>On a touch screen, drag on your own side.';
+}
 
 const PACE_KEY = 'yarnrally.pace';
 try { $('pace').value = localStorage.getItem(PACE_KEY) || 1; } catch {}
@@ -23,11 +36,13 @@ const KEYS = { w: [0, -1], s: [0, 1], arrowup: [1, -1], arrowdown: [1, 1] };
 // Who gets the opening serve. It swaps every match, so both get a fair turn.
 const OPENER_KEY = 'yarnrally.opener';
 let opener = Math.random() < .5 ? 0 : 1;
-try { opener = Number(localStorage.getItem(OPENER_KEY) ?? opener); } catch {}
+try { opener = Number(localStorage.getItem(OPENER_KEY) || opener); } catch {}
 
 let match, running, wait, last = null, spin = 0;
 const held = new Set();
 const fingers = new Map();      // pointer id -> { side, y }
+
+const faceOf = side => (side === 1 && solo() ? '🤖' : PLAYERS[side].face);
 
 function reset() {
   match = newMatch(Math.random, opener);
@@ -35,12 +50,12 @@ function reset() {
   wait = 0;
   $('play').textContent = 'Play';
   $('banner').hidden = true;
-  $('message').textContent = 'Press Play or Space when you are both ready!';
+  $('message').textContent = `Press Play or Space when you are ${solo() ? '' : 'both '}ready!`;
   score();
 }
 
 function score() {
-  PLAYERS.forEach((p, i) => { $(`score${i}`).textContent = `${p.face} ${nameOf(i)}: ${match.score[i]}`; });
+  PLAYERS.forEach((p, i) => { $(`score${i}`).textContent = `${faceOf(i)} ${nameOf(i)}: ${match.score[i]}`; });
 }
 
 function setRunning(on) {
@@ -59,13 +74,17 @@ function setRunning(on) {
 // Keys win over touch; a finger pulls its paddle towards itself.
 function moveFor(side) {
   let move = 0;
-  for (const key of held) if (KEYS[key][0] === side) move += KEYS[key][1];
+  // Playing alone, both sets of keys move your own paw.
+  for (const key of held) if (solo() || KEYS[key][0] === side) move += KEYS[key][1];
   if (move) return Math.sign(move);
   for (const f of fingers.values()) {
     if (f.side === side && Math.abs(f.y - match.paddles[side]) > 1.5) return Math.sign(f.y - match.paddles[side]);
   }
   return 0;
 }
+
+// What each paw does this step: people use moveFor, the computer decides for itself.
+const moves = dt => [moveFor(0), solo() ? computerMove(match, mode, dt, pace) : moveFor(1)];
 
 function circle(x, y, r, colour) {
   ctx.fillStyle = colour;
@@ -87,7 +106,7 @@ function drawPaddle(side) {
   ctx.font = '4px serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(PLAYERS[side].face, x - dir * 4.2, y);
+  ctx.fillText(faceOf(side), x - dir * 4.2, y);
 }
 
 function drawYarn() {
@@ -122,27 +141,33 @@ function draw() {
 }
 
 function frame(time) {
-  const dt = Math.min((time - (last ?? time)) / 1000, .05);
+  const dt = Math.min((time - (last === null ? time : last)) / 1000, .05);
   last = time;
   if (running) {
     // A short breather after each point: paddles can move, the yarn waits.
     if (wait > 0) {
       wait -= dt;
-      match.paddles = match.paddles.map((y, i) => clampPaddle(y + moveFor(i) * paddleSpeed(pace) * dt));
+      const paws = moves(dt);
+      match.paddles = match.paddles.map((y, i) => clampPaddle(y + paws[i] * paddleSpeed(pace) * dt));
     } else {
-      const event = update(match, dt, [moveFor(0), moveFor(1)], Math.random, pace);
+      const event = update(match, dt, moves(dt), Math.random, pace);
       spin += dt * 6 * pace;
+      if (event === 'hit') sound('bounce');
       if (event === 'point') {
         score();
         wait = 1.2;
+        sound('chime');
         sparkle(canvas, 20, 120);
         if (match.winner !== null) {
           running = false;
-          confetti();
+          const lost = solo() && match.winner === 1;
+          if (!lost) confetti();
+          else sound('lose');
           $('play').textContent = 'Play again';
-          $('winner').textContent = `Congratulations, you won, ${nameOf(match.winner)}!`;
+          $('winner').textContent = lost ? `Robo Cat won this one. Try again, ${nameOf(0)}!`
+            : `Congratulations, you won, ${nameOf(match.winner)}!`;
           $('banner').hidden = false;
-          $('message').textContent = 'Good game, both of you!';
+          $('message').textContent = solo() ? 'Good game!' : 'Good game, both of you!';
         }
       }
     }
@@ -152,7 +177,7 @@ function frame(time) {
 }
 
 document.addEventListener('keydown', e => {
-  if (e.metaKey || e.ctrlKey || e.altKey || e.target.tagName === 'INPUT') return;
+  if (e.metaKey || e.ctrlKey || e.altKey || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
   const key = e.key.toLowerCase();
   if (KEYS[key]) { e.preventDefault(); held.add(key); }
   else if (key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); setRunning(!running); }
@@ -161,7 +186,8 @@ document.addEventListener('keyup', e => held.delete(e.key.toLowerCase()));
 
 function finger(e) {
   const r = canvas.getBoundingClientRect();
-  const side = fingers.get(e.pointerId)?.side ?? (e.clientX < r.left + r.width / 2 ? 0 : 1);
+  const known = fingers.get(e.pointerId);
+  const side = known ? known.side : (solo() || e.clientX < r.left + r.width / 2 ? 0 : 1);
   fingers.set(e.pointerId, { side, y: (e.clientY - r.top) / r.height * COURT.h });
 }
 canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); finger(e); });
@@ -169,6 +195,14 @@ canvas.addEventListener('pointermove', e => { if (fingers.has(e.pointerId)) fing
 for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, e => fingers.delete(e.pointerId));
 
 $('play').addEventListener('click', e => { setRunning(!running); e.target.blur(); });
+$('mode').addEventListener('change', e => {
+  mode = e.target.value;
+  try { localStorage.setItem(MODE_KEY, mode); } catch {}
+  fingers.clear();
+  showMode();
+  reset();
+  e.target.blur();
+});
 $('pace').addEventListener('input', setPace);
 $('pace').addEventListener('change', e => e.target.blur());
 $('again').addEventListener('click', () => { reset(); setRunning(true); });
@@ -181,5 +215,6 @@ $('restart').addEventListener('click', e => { reset(); e.target.blur(); });
 window.addEventListener('blur', () => { held.clear(); if (running) setRunning(false); });
 
 setPace();
+showMode();
 reset();
 requestAnimationFrame(frame);

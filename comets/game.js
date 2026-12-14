@@ -33,7 +33,7 @@ function reset() {
 function hud() {
   $('score').textContent = `⭐ ${game.score}`;
   $('wave').textContent = `Wave ${game.wave}`;
-  $('hearts').textContent = '💖'.repeat(game.hearts) + '🤍'.repeat(HEARTS - game.hearts);
+  $('hearts').textContent = '💖'.repeat(game.hearts) + '🖤'.repeat(HEARTS - game.hearts);
   $('best').textContent = `Best: ${best}`;
 }
 
@@ -54,9 +54,10 @@ function burst(at, count) {
 
 function react(events) {
   for (const e of events) {
-    if (e.pop) burst(e.pop, 5);
-    else if (e === 'ouch') $('message').textContent = 'Splash! Watch out!';
-    else if (e === 'treat') $('message').textContent = 'Fishy treat! Triple hairballs for 10 hacks!';
+    if (e.pop) { burst(e.pop, 5); sound('pop'); }
+    else if (e === 'throw') sound('whoosh');
+    else if (e === 'ouch') { sound('hurt'); $('message').textContent = 'Splash! Watch out!'; }
+    else if (e === 'treat') { sound('chime'); $('message').textContent = 'Fishy treat! Triple hairballs for 10 hacks!'; }
     else if (e === 'wave') { $('message').textContent = `Purr-fect! Here comes wave ${game.wave}.`; confetti(50); }
   }
   if (game.score > best) {
@@ -64,6 +65,7 @@ function react(events) {
     try { localStorage.setItem(bestKey(), best); } catch {}
   }
   if (game.over) {
+    sound('lose');
     running = false;
     $('play').textContent = 'Play again';
     $('message').textContent = `${players === 2 ? 'The cats need' : 'The cat needs'} a nap. You scored ${game.score}!`;
@@ -193,7 +195,7 @@ function inputFor(i) {
 }
 
 function frame(time) {
-  const dt = Math.min((time - (last ?? time)) / 1000, .05);
+  const dt = Math.min((time - (last === null ? time : last)) / 1000, .05);
   last = time;
   if (running) {
     react(update(game, dt, game.cats.map((_, i) => inputFor(i))));

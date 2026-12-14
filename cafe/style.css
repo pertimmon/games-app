@@ -14,7 +14,7 @@ main { max-width: 620px; margin: 0 auto; }
   border-radius: 8px 8px 30px 30px;
   background: #ffffff18;
 }
-#cup .liquid { position: absolute; inset: auto 0 0; transition: height .3s; }
+#cup .liquid { position: absolute; right: 0; bottom: 0; left: 0; transition: height .3s; }
 #cup .ice { position: absolute; top: 30%; left: 0; right: 0; font-size: 18px; line-height: 1.1; }
 .pearls { position: absolute; bottom: 4px; left: 4px; right: 4px; display: flex; flex-wrap: wrap-reverse; justify-content: center; gap: 2px; }
 .pearls i, .tray i, .pot i { width: 11px; height: 11px; border-radius: 50%; background: var(--c); box-shadow: inset 2px 2px 2px #fff6; }
@@ -28,7 +28,7 @@ button.big:not(:disabled) { background: var(--accent); border-color: var(--accen
 #pour:hover { transform: none; }
 
 .meter { position: relative; display: inline-block; height: 16px; background: #0006; border-radius: 99px; }
-.meter i { position: absolute; inset: 0 auto 0 0; border-radius: 99px; }
+.meter i { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 99px; }
 .sugar { width: 240px; margin-bottom: 18px; }
 .sugar i { background: #ffc24b; }
 .sugar b { position: absolute; top: 0; height: 16px; border-left: 2px solid #fff; font-size: 11px; line-height: 46px; }
@@ -40,13 +40,13 @@ button.big:not(:disabled) { background: var(--accent); border-color: var(--accen
   height: 80px;
   border-radius: 50% !important;
   background: radial-gradient(circle at 35% 30%, #fff8, transparent 30%), var(--c) !important;
-  scale: var(--squish) calc(2 - var(--squish));
 }
+button.dough, button.dough:not(:disabled):hover { transform: scale(var(--squish), calc(2 - var(--squish))); }
 .tray { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; max-width: 220px; min-height: 40px; margin: 8px auto; }
 .pot { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 6px; width: 110px; height: 70px; background: #7cc9ee; border: 5px solid #9aa0b5; border-top: 0; border-radius: 0 0 30px 30px; }
 .pot i { animation: bubble .7s ease-in-out infinite alternate; }
 .pot i:nth-child(odd) { animation-delay: -.35s; }
-@keyframes bubble { to { translate: 0 -10px; } }
+@keyframes bubble { to { transform: translateY(-10px); } }
 
 #shop { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 #shop button { border-radius: 16px; }
@@ -80,9 +80,9 @@ button.big:not(:disabled) { background: var(--accent); border-color: var(--accen
 .sign { z-index: 1; right: 8%; top: 25%; padding: 4px 12px; color: #2b1a55; background: var(--accent); border-radius: 10px; box-shadow: 0 0 16px #ffd93d99; }
 .door { z-index: 1; left: -18px; top: 30%; width: 52px; height: 27%; background: #7a4a8f; border: 4px solid #fff8; border-radius: 26px 26px 0 0; }
 
-#items { inset: 0; pointer-events: none; z-index: 2; }
-#room button.item { position: absolute; translate: -50% -50%; padding: 0; border: 0; background: none; box-shadow: none;
-  transform: none; font-size: 40px; line-height: 1; cursor: default; }
+#items { top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; z-index: 2; }
+#room button.item { position: absolute; padding: 0; border: 0; background: none; box-shadow: none;
+  transform: translate(-50%, -50%); font-size: 40px; line-height: 1; cursor: default; }
 #room button.item.tower, #room button.item.rainbow { font-size: 62px; }
 #room button.item.sofa { font-size: 112px; }
 #room.decorating button.item { pointer-events: auto; cursor: grab; touch-action: none; outline: 2px dashed #fff; border-radius: 10px; }
@@ -90,9 +90,9 @@ button.big:not(:disabled) { background: var(--accent); border-color: var(--accen
 /* The customer, standing in the middle of the floor, breathing and blinking. */
 #guest { z-index: 100; left: 33%; bottom: 2%; width: 108px; filter: drop-shadow(0 4px 3px #0004); }
 #face svg { display: block; width: 100%; animation: breathe 2.6s ease-in-out infinite alternate; transform-origin: bottom; }
-@keyframes breathe { to { scale: 1.015 .985; } }
+@keyframes breathe { to { transform: scale(1.015, .985); } }
 .eye { transform-box: fill-box; transform-origin: center; animation: blink 4s infinite; }
-@keyframes blink { 0%, 94%, 100% { scale: 1; } 97% { scale: 1 .1; } }
+@keyframes blink { 0%, 94%, 100% { transform: scale(1); } 97% { transform: scale(1, .1); } }
 #bubble { z-index: 110; left: calc(33% + 96px); bottom: 36%; padding: 4px 10px; white-space: nowrap; font-size: 13px;
   color: #2b1a55; background: #fff8e8; border-radius: 14px 14px 14px 2px; box-shadow: 0 3px 8px #0005; }
 /* While decorating, furniture can be grabbed from anywhere, even by the counter. */
@@ -102,9 +102,18 @@ button.big:not(:disabled) { background: var(--accent); border-color: var(--accen
   color: #2b1a55; background: #fff8e8; border-radius: 12px; }
 .counter { z-index: 105; right: 0; bottom: 0; width: 120px; height: 62px; background: #8a5530; border-top: 10px solid #d99a62; border-radius: 12px 0 0 0; }
 .counter #cup { position: absolute; bottom: 58px; left: 24px; width: 62px; height: 88px; background: #2b1a5588; }
-#cats { z-index: 108; left: 4px; bottom: 4px; display: flex; gap: 2px; max-width: 34%; flex-wrap: wrap-reverse; }
-#room .cat { padding: 2px 4px; font-size: 10px; color: #2b1a55; background: #fff8e8dd; border-radius: 12px; }
-#room .cat svg { display: block; width: 40px; margin: 0 auto; }
+#cats { z-index: 108; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; }
+#room button.cat { position: absolute; width: 64px; height: 70px; margin: -70px 0 0 -32px; padding: 0; border: 0; background: none;
+  box-shadow: none; opacity: 1; font-size: 10px; pointer-events: auto; }
+#room button.cat svg { display: block; width: 100%; height: 56px; }
+#room button.cat small { display: inline-block; padding: 0 5px; color: #2b1a55; background: #fff8e8dd; border-radius: 8px; }
+.cat .look { display: block; }
+.cat.leftward.walking .look { transform: scaleX(-1); }
+.cat svg + svg, .cat.walking svg { display: none !important; }
+.cat.walking svg + svg { display: block !important; }
+.cat.walking .step-a { animation: step .5s steps(1) infinite; }
+.cat.walking .step-b { animation: step .5s steps(1) -.25s infinite; }
+@keyframes step { 0% { opacity: 1; } 50%, 100% { opacity: 0; } }
 
 #decorate .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
 #decorate .grid button { border-radius: 16px; }
@@ -115,3 +124,19 @@ button.big:not(:disabled) { background: var(--accent); border-color: var(--accen
 #decorate h3 { margin: 14px 0 6px; font-size: 16px; color: var(--accent); }
 #decorate .grid span { display: flex; align-items: center; justify-content: center; height: 48px; }
 #decorate .grid svg { max-width: 72px; max-height: 46px; }
+
+.no-flex-gap .no-flex-gap .pearls > i, .no-flex-gap .tray > i, .no-flex-gap .pot > i { margin: 1px; }
+.no-flex-gap #ticket > * { margin: 2px 7px; }
+
+#upgrades .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+#upgrades .grid button { border-radius: 16px; }
+#upgrades span { display: block; font-size: 34px; line-height: 1.2; }
+#upgrades small, #shop small { display: block; }
+#upgrades small { color: var(--accent); }
+.bar button[data-act="upgrades"] { margin-left: 6px; }
+
+#adopt .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+#adopt .grid button { border-radius: 16px; }
+#adopt small { display: block; color: var(--accent); }
+.portrait svg { display: block; width: 52px; height: 60px; margin: 0 auto; }
+.bar button[data-act="cattery"] { margin-left: 6px; }

@@ -9,27 +9,40 @@
     #board { display: block; width: min(96vw, 680px); aspect-ratio: 130 / 100; margin: 10px auto;
       border: 3px solid var(--heavy); border-radius: 16px; touch-action: none; user-select: none; }
     #again { font-size: 18px; background: var(--accent); border-color: var(--accent); color: #2b1a55; }
+    #purse { font-size: 17px; margin: 14px 0 6px; }
+    #claws { display: flex; flex-wrap: wrap; justify-content: center; }
+    #claws button { margin: 3px; min-width: 84px; color: #fff; }
+    #claws button.using { border-color: var(--accent); opacity: 1; }
+    #claws i { display: block; width: 26px; height: 26px; margin: 0 auto 2px; border: 4px solid; border-radius: 50%; }
+    #claws small { display: block; }
   </style>
 </head>
 <body>
   <main>
     <a class="home" href="../index.html">← All games</a>
     <h1>✨ Claw Flip ✨</h1>
-    <div class="status"><span id="level"></span><span id="score"></span><span id="hearts"></span><span id="best"></span></div>
-    <canvas id="board" role="img" aria-label="A giant cat claw flipping along a counter, slicing fruit"></canvas>
+    <div class="status"><span id="level"></span><span id="score"></span><span id="flips"></span><span id="hearts"></span><span id="best"></span></div>
+    <canvas id="board" role="img" aria-label="A giant cat claw flipping along a counter, slicing treats"></canvas>
     <p id="message" role="status"></p>
     <div class="bar">
       <button id="again" hidden></button>
       <button id="restart">↻ Restart</button>
     </div>
+    <h2 id="purse"></h2>
+    <div id="claws"></div>
     <p class="help">
-      Tap (or press <kbd>Space</kbd>) to flip the claw forward. You can tap again in mid-air!<br>
-      Slice fruit with the point, land it in the wood, and don't touch the cucumbers.<br>
-      Cross the finish up high for a bigger bonus.
+      Tap (or press <kbd>Space</kbd>) to flip the claw forward. You get 3 flips, then you have to land.<br>
+      Slice treats with the point, land it in the wood, and don't touch the cucumbers.<br>
+      Save your flips for the wide chasms, or you'll splash into the water!<br>
+      Cross the finish up high for a bigger bonus.<br>
+      Every treat you slice earns 🍓 to spend on new claws. Boba cups count as 3, fish as 5.
     </p>
   </main>
+  <script src="../compat.js"></script>
   <script src="../nonogram/fx.js"></script>
+  <script src="../sfx.js"></script>
   <script src="logic.js"></script>
+  <script src="art.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

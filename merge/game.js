@@ -6,7 +6,9 @@ const CAT_NAMES = ['Mochi', 'Biscuit', 'Pepper'];
 let state;
 let selected = null;
 try { state = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch {}
-if (!state || state.board?.length !== CELLS) state = newGame();
+if (!state || !state.board || state.board.length !== CELLS) state = newGame();
+addShop(state);
+state.board = state.board.map(item => (item && CHAINS[item.chain] ? item : null));
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch {} };
 
 const say = text => { $('message').textContent = text; };
@@ -50,16 +52,18 @@ function picture(item) {
 }
 
 function render() {
-  $('coins').textContent = `🪙 ${state.coins}`;
+  $('coins').textContent = `💰 ${state.coins}`;
   $('served').textContent = `😺 ${state.served} served`;
 
+  const hat = HATS[state.hat].icon;
   $('orders').innerHTML = state.orders.map((o, slot) => {
     const ready = state.board.some(item => same(item, o));
     return `<div class="order">
-      ${sittingCat(CAT_IDS[o.cat])}
+      <div class="cat">${sittingCat(CAT_IDS[o.cat])}<span class="hat">${hat}</span></div>
       <div class="want">${picture(o)}</div>
       <small>${CAT_NAMES[o.cat]} wants<br><b>${nameOf(o)}</b></small>
-      <button data-serve="${slot}" ${ready ? '' : 'disabled'}>Serve 🪙${reward(o)}</button>
+      <button data-serve="${slot}" ${ready ? '' : 'disabled'}>Serve 💰${reward(o, state.upgrades.tips)}</button>
+      <button class="swap" data-swap="${slot}" ${state.coins < SWAP_PRICE ? 'disabled' : ''}>New wish 💰${SWAP_PRICE}</button>
     </div>`;
   }).join('');
 
@@ -74,10 +78,43 @@ function render() {
       `Row ${Math.floor(i / COLS) + 1}, column ${i % COLS + 1}: ${item ? nameOf(item) : 'empty'}`);
   });
 
+  $('board').className = `theme-${state.theme}`;
+  const picked = state.board[selected];
+  $('wand').disabled = !picked || picked.level >= TOP || state.coins < WAND_PRICE;
+  renderShop();
+
   $('ladder').innerHTML = unlocked(state.served).map(chain => '<div>' +
     LEVELS.map((_, level) => `<figure>${picture({ chain, level })}<figcaption>${level + 1}</figcaption></figure>`)
       .join('<i>➜</i>') + '</div>').join('');
   persist();
+}
+
+// One shop row: a picture, what it is, and a button to get it.
+const row = (icon, name, about, label, data, off) => `<div class="item">
+  <span class="icon">${icon}</span><span><b>${name}</b><small>${about}</small></span>
+  <button ${data} ${off ? 'disabled' : ''}>${label}</button></div>`;
+
+function renderShop() {
+  const upgrades = Object.keys(UPGRADES).map(id => {
+    const u = UPGRADES[id];
+    const have = state.upgrades[id];
+    const price = u.prices[have];
+    const stars = u.prices.map((_, i) => (i < have ? '★' : '☆')).join('');
+    return row(u.icon, `${u.name} ${stars}`, u.about, price ? `💰${price}` : 'All done!',
+      `data-upgrade="${id}"`, !price || state.coins < price);
+  }).join('');
+
+  const extras = (kind, list, icon) => Object.keys(list).map(id => {
+    const item = list[id];
+    const owned = state.owned.includes(id);
+    const using = state[kind] === id;
+    return row(icon(id, item), item.name, owned ? 'Yours' : 'New', using ? 'In use' : owned ? 'Use' : `💰${item.price}`,
+      `data-kind="${kind}" data-id="${id}"`, using || (!owned && state.coins < item.price));
+  }).join('');
+
+  $('shop').innerHTML = `<h2>Upgrades</h2>${upgrades}
+    <h2>Table colours</h2>${extras('theme', THEMES, id => `<i class="swatch theme-${id}"></i>`)}
+    <h2>Hats for the cats</h2>${extras('hat', HATS, (id, item) => item.icon || '🐱')}`;
 }
 
 function move(from, to) {
@@ -86,6 +123,7 @@ function move(from, to) {
   render();
   if (result === 'merge') {
     const item = state.board[to];
+    sound(item.level > 2 ? 'chime' : 'pop');
     sparkle($('board').children[to], 4 + item.level * 3, 30 + item.level * 8);
     say(`You made ${nameOf(item)}!`);
     if (item.level === TOP) confetti(60);
@@ -101,7 +139,7 @@ function tap(i) {
 
 // ---- tapping and dragging ----
 for (let i = 0; i < CELLS; i++) $('board').append(document.createElement('button'));
-const indexOf = el => [...$('board').children].indexOf(el?.closest('#board button'));
+const indexOf = el => [...$('board').children].indexOf(el && el.closest('#board button'));
 
 let drag = null;
 let dragged = false;
@@ -145,18 +183,57 @@ $('board').addEventListener('click', e => {
 });
 
 $('supply').addEventListener('click', () => {
-  const at = deliver(state.board, state.served);
-  if (at < 0) return say('The table is full! Merge some twins to make room.');
+  const places = [];
+  for (let i = 0; i <= state.upgrades.basket; i++) {
+    const at = deliver(state.board, state.served, Math.random, state.upgrades.leaves);
+    if (at >= 0) places.push(at);
+  }
+  if (!places.length) return say('The table is full! Merge some twins to make room.');
+  sound('bounce');
+  selected = null;
   render();
-  sparkle($('board').children[at], 3, 24);
+  places.forEach(at => sparkle($('board').children[at], 3, 24));
+});
+$('wand').addEventListener('click', () => {
+  const at = selected;
+  if (at === null || !useWand(state, at)) return;
+  selected = null;
+  render();
+  sparkle($('board').children[at], 20, 70);
+  sound('chime');
+  say(`✨ Abracadabra! ${nameOf(state.board[at])}!`);
+});
+
+$('open-shop').addEventListener('click', () => {
+  const opening = $('shop').hidden;
+  $('shop').hidden = !opening;
+  $('open-shop').textContent = opening ? 'Close the shop' : '🛍️ Shop';
+  if (opening) $('shop').scrollIntoView();
+});
+
+$('shop').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const { upgrade, kind, id } = b.dataset;
+  if (!(upgrade ? buyUpgrade(state, upgrade) : choose(state, kind, id))) return;
+  sparkle(b, 25, 80);
+  sound('coins');
+  say(upgrade ? `${UPGRADES[upgrade].name} upgraded!` : 'Looking lovely!');
+  render();
 });
 
 $('orders').addEventListener('click', e => {
+  const swap = e.target.closest('[data-swap]');
+  if (swap) {
+    if (swapOrder(state, Number(swap.dataset.swap))) { say('Meow! Something else, please.'); render(); }
+    return;
+  }
   const b = e.target.closest('[data-serve]');
   if (!b) return;
   const before = unlocked(state.served).length;
   const cat = CAT_NAMES[state.orders[b.dataset.serve].cat];
   sparkle(b, 20, 70);
+  sound('coins');
   const coins = serve(state, Number(b.dataset.serve));
   if (!coins) return;
   selected = null;
