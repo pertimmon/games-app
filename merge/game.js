@@ -1,0 +1,188 @@
+const $ = id => document.getElementById(id);
+const SAVE_KEY = 'bobabloom.save';
+const CAT_IDS = ['mochi', 'biscuit', 'pepper'];
+const CAT_NAMES = ['Mochi', 'Biscuit', 'Pepper'];
+
+let state;
+let selected = null;
+try { state = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch {}
+if (!state || state.board?.length !== CELLS) state = newGame();
+const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch {} };
+
+const say = text => { $('message').textContent = text; };
+
+// ---- pictures of the six stages ----
+const pearls = (dots, colour) => dots.map(([x, y]) => oval(x, y, 4, 4, colour, 'stroke="none"')).join('');
+const glass = (liquid, inside = '') =>
+  path('M27 30 H73 L68 86 Q67 90 62 90 H38 Q33 90 32 86Z', '#ffffff') +
+  path('M30 42 H70 L66 84 Q65 87 61 87 H39 Q35 87 34 84Z', liquid, 'stroke="none"') + inside;
+const straw = stroke('M54 44 L66 8', '#5ab4ff', 6);
+const BOBA = [[42, 80], [51, 81], [60, 79], [46, 72], [56, 72]];
+
+function picture(item) {
+  const { liquid } = CHAINS[item.chain];
+  const dark = item.chain === 'berry' ? '#b81f5c' : '#3b2012';
+  const leaf = item.chain === 'berry' ? '#ff6b8f' : '#6fce6a';
+  return svg('0 0 100 100', [
+    // 0: a leaf (or a strawberry for the berry drinks)
+    () => item.chain === 'berry'
+      ? path('M50 88 Q20 62 24 42 Q32 28 50 38 Q68 28 76 42 Q80 62 50 88Z', leaf) +
+        path('M34 34 L50 40 L66 34 L58 26 L50 32 L42 26Z', '#4ca85a') +
+        pearls([[40, 52], [56, 50], [48, 66], [62, 62]], '#ffe680')
+      : path('M18 78 Q16 24 82 18 Q84 72 34 80Z', leaf) + stroke('M20 84 Q40 56 66 34', '#2f7a3f', 4),
+    // 1: a teapot
+    () => stroke('M70 46 Q92 46 84 66 Q80 74 70 70', LINE, 6) + path('M28 52 Q8 46 12 30 Q22 30 32 46Z', liquid) +
+      oval(50, 60, 27, 24, liquid) + box(36, 30, 28, 9, '#fff3df', 4) + oval(50, 27, 6, 5, '#fff3df'),
+    // 2: a cup of milk tea
+    () => glass(liquid),
+    // 3: with pearls and a straw
+    () => straw + glass(liquid, pearls(BOBA, dark)),
+    // 4: topped with cream and a cherry
+    () => straw + glass(liquid, pearls(BOBA, dark)) +
+      path('M26 34 Q22 20 38 22 Q42 8 56 16 Q74 12 74 34Z', '#fff8ee') + oval(40, 14, 7, 7, '#e8356f'),
+    // 5: royal, in a golden cup with a crown
+    () => stroke('M62 40 L76 10', '#ff6bcb', 6) +
+      path('M22 38 H78 L68 84 Q66 92 58 92 H42 Q34 92 32 84Z', '#ffd93d') +
+      pearls(BOBA.map(([x, y]) => [x, y - 3]), dark) +
+      path('M28 38 L24 10 L38 24 L50 6 L62 24 L76 10 L72 38Z', '#ffd93d') +
+      oval(50, 30, 4, 4, '#e8356f') + star(16, 56, 9, '#fff') + star(86, 62, 7, '#fff'),
+  ][item.level]());
+}
+
+function render() {
+  $('coins').textContent = `🪙 ${state.coins}`;
+  $('served').textContent = `😺 ${state.served} served`;
+
+  $('orders').innerHTML = state.orders.map((o, slot) => {
+    const ready = state.board.some(item => same(item, o));
+    return `<div class="order">
+      ${sittingCat(CAT_IDS[o.cat])}
+      <div class="want">${picture(o)}</div>
+      <small>${CAT_NAMES[o.cat]} wants<br><b>${nameOf(o)}</b></small>
+      <button data-serve="${slot}" ${ready ? '' : 'disabled'}>Serve 🪙${reward(o)}</button>
+    </div>`;
+  }).join('');
+
+  const wanted = item => state.orders.some(o => same(item, o));
+  [...$('board').children].forEach((cell, i) => {
+    const item = state.board[i];
+    cell.innerHTML = item ? `${picture(item)}<span>${item.level + 1}</span>` : '';
+    cell.className = [selected === i && 'selected', item && wanted(item) && 'wanted',
+      selected !== null && selected !== i && same(item, state.board[selected]) && item.level < TOP && 'match']
+      .filter(Boolean).join(' ');
+    cell.setAttribute('aria-label',
+      `Row ${Math.floor(i / COLS) + 1}, column ${i % COLS + 1}: ${item ? nameOf(item) : 'empty'}`);
+  });
+
+  $('ladder').innerHTML = unlocked(state.served).map(chain => '<div>' +
+    LEVELS.map((_, level) => `<figure>${picture({ chain, level })}<figcaption>${level + 1}</figcaption></figure>`)
+      .join('<i>➜</i>') + '</div>').join('');
+  persist();
+}
+
+function move(from, to) {
+  const result = moveItem(state.board, from, to);
+  selected = null;
+  render();
+  if (result === 'merge') {
+    const item = state.board[to];
+    sparkle($('board').children[to], 4 + item.level * 3, 30 + item.level * 8);
+    say(`You made ${nameOf(item)}!`);
+    if (item.level === TOP) confetti(60);
+  }
+}
+
+function tap(i) {
+  if (selected !== null && selected !== i) return move(selected, i);
+  selected = selected === i || !state.board[i] ? null : i;
+  if (selected !== null) say(`${nameOf(state.board[i])}. Tap its twin to merge them.`);
+  render();
+}
+
+// ---- tapping and dragging ----
+for (let i = 0; i < CELLS; i++) $('board').append(document.createElement('button'));
+const indexOf = el => [...$('board').children].indexOf(el?.closest('#board button'));
+
+let drag = null;
+let dragged = false;
+$('board').addEventListener('pointerdown', e => {
+  const i = indexOf(e.target);
+  dragged = false;
+  if (i < 0 || !state.board[i] || e.button !== 0) return;
+  drag = { from: i, x: e.clientX, y: e.clientY, ghost: null };
+});
+document.addEventListener('pointermove', e => {
+  if (!drag) return;
+  if (!drag.ghost) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return;
+    drag.ghost = document.createElement('div');
+    drag.ghost.className = 'ghost';
+    drag.ghost.innerHTML = picture(state.board[drag.from]);
+    document.body.append(drag.ghost);
+    selected = drag.from;
+    render();
+  }
+  drag.ghost.style.left = `${e.clientX}px`;
+  drag.ghost.style.top = `${e.clientY}px`;
+});
+function endDrag(e) {
+  if (!drag) return;
+  const { from, ghost } = drag;
+  drag = null;
+  if (!ghost) return;              // it was only a tap: the click handles it
+  ghost.remove();
+  dragged = true;
+  const to = e.type === 'pointerup' ? indexOf(document.elementFromPoint(e.clientX, e.clientY)) : -1;
+  if (to >= 0) move(from, to);
+  else { selected = null; render(); }
+}
+document.addEventListener('pointerup', endDrag);
+document.addEventListener('pointercancel', endDrag);
+$('board').addEventListener('click', e => {
+  const i = indexOf(e.target);
+  if (i >= 0 && !(dragged && e.detail)) tap(i);
+  dragged = false;
+});
+
+$('supply').addEventListener('click', () => {
+  const at = deliver(state.board, state.served);
+  if (at < 0) return say('The table is full! Merge some twins to make room.');
+  render();
+  sparkle($('board').children[at], 3, 24);
+});
+
+$('orders').addEventListener('click', e => {
+  const b = e.target.closest('[data-serve]');
+  if (!b) return;
+  const before = unlocked(state.served).length;
+  const cat = CAT_NAMES[state.orders[b.dataset.serve].cat];
+  sparkle(b, 20, 70);
+  const coins = serve(state, Number(b.dataset.serve));
+  if (!coins) return;
+  selected = null;
+  say(`${cat} purrs happily! +${coins} coins`);
+  if (unlocked(state.served).length > before) {
+    confetti();
+    say('🍓 New! Strawberry drinks are now on the menu!');
+  }
+  render();
+});
+
+// Starting over wipes progress, so it takes a second tap.
+$('reset').addEventListener('click', () => {
+  const b = $('reset');
+  if (!b.dataset.sure) {
+    b.dataset.sure = 'yes';
+    b.textContent = 'Tap again to erase everything';
+    return;
+  }
+  delete b.dataset.sure;
+  b.textContent = 'Start over';
+  state = newGame();
+  selected = null;
+  render();
+});
+$('reset').addEventListener('blur', () => { delete $('reset').dataset.sure; $('reset').textContent = 'Start over'; });
+
+render();
+say('Press the basket for ingredients, then merge twins together.');

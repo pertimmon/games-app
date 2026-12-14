@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cucumber Comets</title>
+  <link rel="stylesheet" href="../nonogram/style.css">
+  <style>
+    #sky { display: block; width: min(94vw, 500px, 56vh); min-width: 270px; aspect-ratio: 100 / 120; margin: 10px auto;
+      border: 3px solid var(--heavy); border-radius: 16px; touch-action: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="home" href="../index.html">← All games</a>
+    <h1>✨ Cucumber Comets ✨</h1>
+    <div class="status"><span id="score"></span><span id="wave"></span><span id="hearts"></span><span id="best"></span></div>
+    <div class="bar" id="modes">
+      <button data-players="1">🐱 1 cat</button>
+      <button data-players="2">🐱🐱 2 cats</button>
+    </div>
+    <div class="bar">
+      <button id="play">Play</button>
+      <button id="restart">↻ Restart</button>
+    </div>
+    <canvas id="sky" role="img" aria-label="A cat hacking up hairballs at space cucumbers"></canvas>
+    <p id="message" role="status"></p>
+    <p class="help">
+      Space cucumbers are drifting down! Hack hairballs at them and dodge the water drops.<br>
+      Catch a fishy treat for triple hairballs.<br>
+      <span id="controls"></span><br><kbd>P</kbd> pauses. Or hold and drag on the sky.
+    </p>
+  </main>
+  <script src="../nonogram/fx.js"></script>
+  <script src="logic.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

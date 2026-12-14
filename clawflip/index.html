@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Claw Flip</title>
+  <link rel="stylesheet" href="../nonogram/style.css">
+  <style>
+    #board { display: block; width: min(96vw, 680px); aspect-ratio: 130 / 100; margin: 10px auto;
+      border: 3px solid var(--heavy); border-radius: 16px; touch-action: none; user-select: none; }
+    #again { font-size: 18px; background: var(--accent); border-color: var(--accent); color: #2b1a55; }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="home" href="../index.html">← All games</a>
+    <h1>✨ Claw Flip ✨</h1>
+    <div class="status"><span id="level"></span><span id="score"></span><span id="hearts"></span><span id="best"></span></div>
+    <canvas id="board" role="img" aria-label="A giant cat claw flipping along a counter, slicing fruit"></canvas>
+    <p id="message" role="status"></p>
+    <div class="bar">
+      <button id="again" hidden></button>
+      <button id="restart">↻ Restart</button>
+    </div>
+    <p class="help">
+      Tap (or press <kbd>Space</kbd>) to flip the claw forward. You can tap again in mid-air!<br>
+      Slice fruit with the point, land it in the wood, and don't touch the cucumbers.<br>
+      Cross the finish up high for a bigger bonus.
+    </p>
+  </main>
+  <script src="../nonogram/fx.js"></script>
+  <script src="logic.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Moonlight Catch</title>
+  <link rel="stylesheet" href="../nonogram/style.css">
+  <style>
+    #pond { display: block; width: min(94vw, 460px, 58vh); min-width: 270px; aspect-ratio: 100 / 130; margin: 10px auto;
+      border: 3px solid var(--heavy); border-radius: 16px; touch-action: none; }
+    #wish { min-height: 1.5em; margin: 4px 0; }
+    #album { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+    #album figure { margin: 0; width: 80px; font-size: 11px; }
+    #album svg { display: block; width: 44px; margin: 0 auto; }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="home" href="../index.html">← All games</a>
+    <h1>✨ Moonlight Catch ✨</h1>
+    <div class="status"><span id="coins"></span><span id="basket"></span><span id="depth"></span></div>
+    <p id="wish"></p>
+    <div class="bar"><button id="cast">🎣 Cast</button></div>
+    <canvas id="pond" role="img" aria-label="A cat fishing from a boat in a moonlit pond"></canvas>
+    <p id="message" role="status"></p>
+    <div class="bar"><button id="buy-line"></button><button id="buy-basket"></button></div>
+    <h3>Fish book</h3>
+    <div id="album"></div>
+    <p class="help">
+      Going down, dodge the old boots or your line gets snagged. Coming up, touch fish to catch them.<br>
+      Move your mouse or finger over the pond, or use <kbd>←</kbd> <kbd>→</kbd>. <kbd>Space</kbd> casts.
+    </p>
+  </main>
+  <script src="../nonogram/fx.js"></script>
+  <script src="logic.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
