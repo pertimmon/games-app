@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paws &amp; Dice</title>
+  <link rel="stylesheet" href="../nonogram/style.css">
+  <style>
+    .panel { max-width: 560px; margin: 12px auto; padding: 14px; background: var(--cell); border: 2px solid var(--line); border-radius: 20px; }
+    #heroes { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+    .hero { width: 160px; padding: 14px 8px; color: #fff; }
+    .hero span { display: block; font-size: 46px; }
+    .hero b { display: block; color: var(--accent); font-size: 18px; }
+    .hero small { display: block; margin-top: 4px; font-weight: 600; }
+    #dungeon { display: flex; justify-content: center; gap: 4px; margin: 6px 0; font-size: 20px; }
+    #dungeon .now { filter: drop-shadow(0 0 6px var(--accent)); transform: scale(1.3); }
+    #dungeon .past { opacity: .35; }
+    .bar-hp { height: 14px; margin: 4px auto; max-width: 240px; background: #1b1145; border: 2px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .bar-hp i { display: block; height: 100%; background: #ff6b8b; transition: width .4s; }
+    .bar-hp.foe i { background: #7bd88f; }
+    #roomIcon { font-size: 72px; line-height: 1.2; }
+    #roomName { margin: 0; font-size: 22px; color: var(--accent); }
+    #die { display: inline-grid; place-items: center; width: 84px; height: 84px; margin: 6px; font-size: 34px; font-weight: 800; color: #2b1a55;
+      background: var(--accent); clip-path: polygon(50% 0, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%); }
+    #die.rolling { animation: tumble .12s linear infinite; }
+    #die.crit { background: #ff6bcb; } #die.miss { background: #9d8fd1; }
+    @keyframes tumble { to { transform: rotate(60deg) scale(1.1); } }
+    #actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+    #actions button { min-width: 140px; color: #fff; }
+    #actions small { display: block; font-weight: 600; opacity: .85; }
+    #actions button.easy { border-color: var(--accent); }
+    #log { min-height: 3.2em; margin: 8px 0; }
+    #go, #again { font-size: 18px; background: var(--accent); border-color: var(--accent); color: #2b1a55; }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="home" href="../index.html">← All games</a>
+    <h1>✨ Paws &amp; Dice ✨</h1>
+    <p id="message" role="status">Pick a cat hero and roll your way past the dragon!</p>
+
+    <section id="pick" class="panel">
+      <h2>Choose your hero</h2>
+      <div id="heroes"></div>
+    </section>
+
+    <section id="play" class="panel" hidden>
+      <div id="dungeon" aria-label="Dungeon rooms"></div>
+      <div class="status"><span id="hp"></span><span id="gold"></span><span id="potions"></span></div>
+      <div class="bar-hp" aria-hidden="true"><i id="hpBar"></i></div>
+      <div id="roomIcon" aria-hidden="true"></div>
+      <h2 id="roomName"></h2>
+      <p id="roomText"></p>
+      <div class="bar-hp foe" id="foeBar" aria-hidden="true"><i></i></div>
+      <div><span id="die" aria-live="polite">d20</span></div>
+      <p id="log" role="status"></p>
+      <div id="actions"></div>
+    </section>
+
+    <section id="end" class="panel" hidden>
+      <div id="endIcon" style="font-size:64px"></div>
+      <h2 id="endTitle"></h2>
+      <p id="endText"></p>
+      <button id="again">🎲 Play again</button>
+    </section>
+  </main>
+  <script src="../compat.js"></script>
+  <script src="../nonogram/fx.js"></script>
+  <script src="../sfx.js"></script>
+  <script src="../shop.js"></script>
+  <script src="logic.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
