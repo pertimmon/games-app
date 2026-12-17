@@ -29,10 +29,11 @@ function placeOf(state, v) {
 }
 
 // One cat, or two playing as a team with shared hearts and score.
-function newGame(players = 1) {
+function newGame(players = 1, gear = {}) {
   const starts = players === 2 ? [30, 70] : [SKY.w / 2];
   const state = { cats: starts.map(x => ({ x, cool: 0, safe: 0, triple: 0 })),
-    hairballs: [], drops: [], treats: [], wave: 1, hearts: HEARTS, score: 0, over: false };
+    hairballs: [], drops: [], treats: [], wave: 1, hearts: HEARTS + (gear.hearts || 0), maxHearts: HEARTS + (gear.hearts || 0),
+    gap: gear.gap || .4, reach: gear.reach || 0, score: 0, over: false };
   spawnWave(state);
   return state;
 }
@@ -67,7 +68,7 @@ function update(state, dt, inputs, random = Math.random) {
       const spread = cat.triple > 0 ? [-16, 0, 16] : [0];
       spread.forEach(vx => state.hairballs.push({ x: cat.x, y: CAT_Y - 8, vx }));
       if (cat.triple > 0) cat.triple--;
-      cat.cool = .4;
+      cat.cool = state.gap;
       events.push('throw');
     }
   });
@@ -75,7 +76,7 @@ function update(state, dt, inputs, random = Math.random) {
   for (const y of state.hairballs) { y.y -= 85 * dt; y.x += y.vx * dt; }
   state.hairballs = state.hairballs.filter(y => {
     if (y.y < -3) return false;
-    const i = state.veg.findIndex(v => near(placeOf(state, v), y, 4.5, 4.5));
+    const i = state.veg.findIndex(v => near(placeOf(state, v), y, 4.5 + state.reach, 4.5 + state.reach));
     if (i < 0) return true;
     const at = placeOf(state, state.veg[i]);
     state.veg.splice(i, 1);

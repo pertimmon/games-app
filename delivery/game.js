@@ -7,12 +7,19 @@ const PAINTS = [['#ff6bcb', 0], ['#5ac8ff', 30], ['#6fe0a0', 60], ['#ffd93d', 10
 let save = { trip: 1, coins: 0, owned: [0], paint: 0 };
 try { save = Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY))); } catch {}
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {} };
+Shop.init({ key: 'delivery', icon: '💰', title: 'Scooter shop', wallet: { get: () => save.coins, set: n => { save.coins = n; persist(); hud(); paints(); } }, upgrades: [
+  { id: 'lid', icon: '🥤', name: 'Snug lid', about: 'Spill less boba from every bump', prices: [40, 100, 220] },
+  { id: 'bumpers', icon: '🛞', name: 'Soft tyres', about: 'Speed bumps spill nothing at higher speeds', prices: [35, 90, 200] },
+  { id: 'grip', icon: '🛑', name: 'Strong brakes', about: 'Stop much faster', prices: [30, 80] },
+] });
+const gear = () => ({ lid: .15 * Shop.level('lid'), bumpers: 7 * Shop.level('bumpers'), grip: 60 * Shop.level('grip') });
+Shop.onChange = () => { if (ride) Object.assign(ride, { lid: gear().lid, safe: SAFE + gear().bumpers, grip: gear().grip }); };
 let ride, last = null, clock = 0;
 const typed = new Set(), fingers = new Map();
 const say = text => { $('message').textContent = text; };
 
 function start() {
-  ride = newRide(save.trip);
+  ride = newRide(save.trip, gear());
   $('next').hidden = true;
   say(`${ride.friend} ordered boba! Press Go.`);
   hud();

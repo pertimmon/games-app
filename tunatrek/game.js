@@ -5,6 +5,12 @@ const VIEW = { w: 144, h: ROWS * TILE };
 const SAVE_KEY = 'tunatrek.save';
 
 let save = newSave();
+Shop.init({ key: 'tunatrek', icon: '🐟', title: 'Trail gear', wallet: { get: () => save.fish, set: n => { save.fish = n; persist(); showCats(); } }, upgrades: [
+  { id: 'heart', icon: '💖', name: 'Extra heart', about: 'Start every level with another heart', prices: [30, 90, 200] },
+  { id: 'boing', icon: '🌀', name: 'Boingy paws', about: 'Jump a little higher', prices: [40, 120] },
+  { id: 'snack', icon: '🍣', name: 'Tasty fish', about: 'Every fish snack is worth more', prices: [45, 130] },
+] });
+const gear = () => ({ hearts: Shop.level('heart'), boing: .07 * Shop.level('boing') });
 try { save = Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY))); } catch {}
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {} };
 
@@ -12,7 +18,7 @@ let game, camera = 0, last = null, spare = 0;
 const say = text => { $('message').textContent = text; };
 
 function start(number) {
-  game = newGame(number);
+  game = newGame(number, gear());
   camera = 0;
   $('next').hidden = true;
   $('banner').hidden = true;
@@ -42,7 +48,7 @@ function showCats() {
 function hud() {
   $('level').textContent = `${game.number + 1}. ${game.level.name}`;
   $('fish').textContent = `🐟 ${game.fish.filter(f => f.got).length}/${game.fish.length}`;
-  $('hearts').textContent = '💖'.repeat(game.hearts) + '🖤'.repeat(HEARTS - game.hearts);
+  $('hearts').textContent = '💖'.repeat(game.hearts) + '🖤'.repeat(game.maxHearts - game.hearts);
 }
 
 function react(events) {
@@ -51,7 +57,7 @@ function react(events) {
       hurt: game.phase === 'over' ? 'lose' : 'hurt' }[e]);
     if (e === 'fish') {
       burst(game.cat, 5);
-      save.fish++;
+      save.fish += 1 + Shop.level('snack');
       persist();
       showCats();
     }

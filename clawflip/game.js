@@ -15,11 +15,17 @@ try {
 } catch {}
 const keepPurse = () => { try { localStorage.setItem(PURSE_KEY, JSON.stringify(purse)); } catch {} };
 const skin = () => CLAWS.find(c => c.id === purse.using) || CLAWS[0];
+Shop.init({ key: 'clawflip', icon: '🍓', title: 'Claw gear', wallet: { get: () => purse.fruit, set: n => { purse.fruit = n; keepPurse(); } }, upgrades: [
+  { id: 'heart', icon: '💖', name: 'Extra heart', about: 'Start with another heart', prices: [30, 90, 200] },
+  { id: 'flip', icon: '🌀', name: 'Extra flip', about: 'One more flip before the claw must land', prices: [50, 150] },
+  { id: 'treat', icon: '🍯', name: 'Sweet tooth', about: 'Every treat you slice is worth more', prices: [40, 120] },
+] });
+const gear = () => ({ hearts: Shop.level('heart'), flips: Shop.level('flip') });
 
 const say = text => { $('message').textContent = text; };
 
 function start(level, score = 0) {
-  game = newGame(level);
+  game = newGame(level, undefined, gear());
   game.score = 0;
   game.carried = score;
   pieces = [];
@@ -31,9 +37,9 @@ function start(level, score = 0) {
 
 function hud() {
   $('level').textContent = `Level ${game.level}: ${themeOf(game.level).name}`;
-  $('flips').textContent = `Flips ${'●'.repeat(game.flips)}${'○'.repeat(FLIPS - game.flips)}`;
+  $('flips').textContent = `Flips ${'●'.repeat(game.flips)}${'○'.repeat(game.maxFlips - game.flips)}`;
   $('score').textContent = `🍓 ${game.carried + game.score}`;
-  $('hearts').textContent = '💖'.repeat(game.hearts) + '🖤'.repeat(HEARTS - game.hearts);
+  $('hearts').textContent = '💖'.repeat(game.hearts) + '🖤'.repeat(game.maxHearts - game.hearts);
   $('best').textContent = `Best: ${best}`;
   $('purse').textContent = `You have 🍓 ${purse.fruit} to spend`;
   $('claws').innerHTML = CLAWS.map(c => {
@@ -64,7 +70,7 @@ function react(events) {
         pieces.push({ x: e.fruit.x, y: e.fruit.y, vx: side * 14 + 10, vy: -25, side, turn: 0, kind: e.fruit.kind });
       }
       burst(e.fruit, worth(e.fruit.kind) > 1 ? 14 : 4);
-      purse.fruit += worth(e.fruit.kind);
+      purse.fruit += Math.round(worth(e.fruit.kind) * (1 + .5 * Shop.level('treat')));
       keepPurse();
     } else if (e === 'splash') {
       splashed = true;

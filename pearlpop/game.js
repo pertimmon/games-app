@@ -5,6 +5,11 @@ const VIEW = { w: WIDTH, h: 142 };
 const TINTS = ['#ff6b9d', '#ffd93d', '#6fe0a0', '#5ac8ff', '#b98cff', '#ff9f4a'];
 const SAVE_KEY = 'pearlpop.level';
 
+Shop.init({ key: 'pearlpop', icon: '⚫', title: 'Pearl shop', upgrades: [
+  { id: 'patient', icon: '⏳', name: 'Patient jar', about: 'More misses before a new row arrives', prices: [40, 110, 240] },
+  { id: 'calm', icon: '🎨', name: 'Fewer colours', about: 'One less colour of pearl to pop', prices: [60, 160] },
+  { id: 'purse', icon: '👛', name: 'Coin purse', about: 'Earn more coins for every level', prices: [35, 100] },
+] });
 let game, angle = -Math.PI / 2, flight = null, falling = [], aiming = false, last = null;
 let reached = 1;
 try { reached = Number(localStorage.getItem(SAVE_KEY)) || 1; } catch {}
@@ -12,7 +17,7 @@ try { reached = Number(localStorage.getItem(SAVE_KEY)) || 1; } catch {}
 const say = text => { $('message').textContent = text; };
 
 function start(level) {
-  game = newGame(level);
+  game = newGame(level, Math.random, { patient: Shop.level('patient'), calm: Shop.level('calm') });
   flight = null;
   falling = [];
   $('next').hidden = true;
@@ -21,7 +26,7 @@ function start(level) {
 }
 
 function hud() {
-  const left = patience(game.level) - game.misses;
+  const left = patience(game.level) + game.patient - game.misses;
   $('level').textContent = `Level ${game.level}`;
   $('points').textContent = `⭐ ${game.score}`;
   $('drop').textContent = `New row in ${left}`;
@@ -54,7 +59,8 @@ function arrive() {
   else say(result.pushed ? 'A new row of pearls arrived!' : '');
   if (game.phase === 'won') {
     confetti();
-    say('You emptied the jar! Purr-fect!');
+    const prize = Shop.earn((8 + game.level * 3 + game.score / 50) * (1 + .5 * Shop.level('purse')));
+    say(`You emptied the jar! Purr-fect! +${prize} ⚫`);
     reached = Math.max(reached, game.level + 1);
     try { localStorage.setItem(SAVE_KEY, reached); } catch {}
     $('next').hidden = false;

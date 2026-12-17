@@ -21,6 +21,11 @@ function showMode() {
     : 'Left player: <kbd>W</kbd> and <kbd>S</kbd>. Right player: <kbd>↑</kbd> and <kbd>↓</kbd>.<br>On a touch screen, drag on your own side.';
 }
 
+Shop.init({ key: 'pong', icon: '🧶', title: 'Yarn shop', upgrades: [
+  { id: 'big', icon: '🐾', name: 'Big paw', about: 'Your paw is longer (when you play Robo Cat)', prices: [30, 80, 160] },
+  { id: 'head', icon: '🏁', name: 'Head start', about: 'Start every Robo Cat match 1 point ahead', prices: [120] },
+  { id: 'purse', icon: '👛', name: 'Coin purse', about: 'Earn more yarn for every point', prices: [35, 100] },
+] });
 const PACE_KEY = 'yarnrally.pace';
 try { $('pace').value = localStorage.getItem(PACE_KEY) || 1; } catch {}
 let pace = 1;
@@ -46,6 +51,10 @@ const faceOf = side => (side === 1 && solo() ? '🤖' : PLAYERS[side].face);
 
 function reset() {
   match = newMatch(Math.random, opener);
+  if (solo()) {
+    match.extra = [3 * Shop.level('big'), 0];
+    if (Shop.level('head')) match.score[0] = 1;
+  }
   running = false;
   wait = 0;
   $('play').textContent = 'Play';
@@ -100,9 +109,10 @@ function drawPaddle(side) {
   const dir = side ? -1 : 1;
   ctx.fillStyle = PLAYERS[side].colour;
   ctx.beginPath();
-  ctx.roundRect(x - 2.6 * (side ? 0 : 1), y - PADDLE.h / 2, 2.6, PADDLE.h, 1.3);
+  const h = paddleH(match, side);
+  ctx.roundRect(x - 2.6 * (side ? 0 : 1), y - h / 2, 2.6, h, 1.3);
   ctx.fill();
-  for (const toe of [-.3, 0, .3]) circle(x - dir * .7, y + toe * PADDLE.h, 1, '#ffd0e4');
+  for (const toe of [-.3, 0, .3]) circle(x - dir * .7, y + toe * h, 1, '#ffd0e4');
   ctx.font = '4px serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -148,12 +158,19 @@ function frame(time) {
     if (wait > 0) {
       wait -= dt;
       const paws = moves(dt);
-      match.paddles = match.paddles.map((y, i) => clampPaddle(y + paws[i] * paddleSpeed(pace) * dt));
+      match.paddles = match.paddles.map((y, i) => clampPaddle(y + paws[i] * paddleSpeed(pace) * dt, paddleH(match, i)));
     } else {
+      const before = match.score.slice();
       const event = update(match, dt, moves(dt), Math.random, pace);
       spin += dt * 6 * pace;
       if (event === 'hit') sound('bounce');
       if (event === 'point') {
+        // Points earn yarn; winning earns more. Beating a harder Robo Cat pays best.
+        const scorer = match.score[0] > before[0] ? 0 : 1;
+        const bonus = 1 + .5 * Shop.level('purse');
+        if (!solo()) Shop.earn(bonus);
+        else if (scorer === 0) Shop.earn(2 * bonus);
+        if (match.winner !== null && (!solo() || match.winner === 0)) Shop.earn((solo() ? { easy: 8, medium: 16, hard: 30 }[mode] : 6) * bonus);
         score();
         wait = 1.2;
         sound('chime');

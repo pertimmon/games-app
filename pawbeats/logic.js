@@ -42,16 +42,16 @@ function chart(song, easy) {
 }
 
 // A paw taps a lane at `time`. Returns 'perfect', 'good' or null if nothing was there.
-function tap(notes, lane, time) {
-  const note = notes.find(n => n.state === 'waiting' && n.lane === lane && Math.abs(n.time - time) <= GOOD);
+function tap(notes, lane, time, slack = 0) {
+  const note = notes.find(n => n.state === 'waiting' && n.lane === lane && Math.abs(n.time - time) <= GOOD + slack);
   if (!note) return null;
-  note.state = Math.abs(note.time - time) <= PERFECT ? 'perfect' : 'good';
+  note.state = Math.abs(note.time - time) <= PERFECT + slack / 2 ? 'perfect' : 'good';
   return note.state;
 }
 
 // Notes that have gone by untapped. Returns how many were newly missed.
-function sweep(notes, time) {
-  const gone = notes.filter(n => n.state === 'waiting' && time - n.time > GOOD);
+function sweep(notes, time, slack = 0) {
+  const gone = notes.filter(n => n.state === 'waiting' && time - n.time > GOOD + slack);
   gone.forEach(n => { n.state = 'missed'; });
   return gone.length;
 }

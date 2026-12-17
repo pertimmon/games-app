@@ -9,6 +9,11 @@ let marks;           // player's grid
 let history;         // stack of strokes, each a list of [r, c, previous]
 let elapsed = 0;
 let started = false;
+Shop.init({ key: 'nonogram', icon: '⭐', title: 'Sparkle shop', upgrades: [
+  { id: 'start', icon: '🌟', name: 'Head start', about: 'A new picture begins with some squares already worked out', prices: [40, 100, 200] },
+  { id: 'check', icon: '🔍', name: 'Mistake finder', about: 'Wrong squares glow red', prices: [60] },
+  { id: 'purse', icon: '👛', name: 'Star purse', about: 'Earn more stars for every picture', prices: [35, 100] },
+] });
 let solved = false;
 let tool = FILLED;
 let stroke = null;   // drag in progress
@@ -65,6 +70,16 @@ function start(id, rows, saved) {
   $('message').textContent = '';
   $('picker').value = id;
   refresh();
+  // The head start fills in the easiest lines of a brand new picture.
+  if (!saved) {
+    for (let i = 0; i < Shop.level('start'); i++) {
+      const best = nextStep();
+      if (!best) break;
+      const changes = [];
+      for (const [r, c, v] of best.found) paint(r, c, v, changes);
+    }
+    refresh();
+  }
 }
 
 function startPicture(id) {
@@ -109,6 +124,7 @@ function refresh() {
     const td = cellAt(r, c);
     td.classList.toggle('filled', v === FILLED);
     td.classList.toggle('crossed', v === EMPTY);
+    td.classList.toggle('oops', Shop.level('check') > 0 && v !== UNKNOWN && v !== puzzle.solution[r][c]);
   }));
 
   const now = cluesForGrid(marks);
@@ -142,10 +158,12 @@ function win() {
     fillPicker();
   }
   confetti();
+  const size = puzzle.clues.rows.length;
+  const prize = Shop.earn(size * (1 + .5 * Shop.level('purse')));
   $('next').hidden = false;
   buddy('😻');
   const what = puzzle.id === 'random' ? 'Purr-fect!' : `Purr-fect! You found the ${puzzle.name.toLowerCase()}!`;
-  $('message').textContent = `🎉 ${what} 🌟 Time: ${formatTime(elapsed)}`;
+  $('message').textContent = `🎉 ${what} 🌟 Time: ${formatTime(elapsed)}  +${prize} ⭐`;
 }
 
 function formatTime(s) {
@@ -230,6 +248,24 @@ function flash(cells) {
   }
 }
 
+// Choose the line that reveals the most squares. Returns null if nothing can be worked out.
+function nextStep() {
+  // Choose the line that reveals the most squares.
+  const { rows, cols } = puzzle.clues;
+  let best = null;
+  const consider = (label, line, clue, coords) => {
+    const next = solveLine(line, clue);
+    const found = next
+      .map((v, i) => [...coords(i), v])
+      .filter((_, i) => line[i] === UNKNOWN && next[i] !== UNKNOWN);
+    if (found.length && (!best || found.length > best.found.length)) best = { label, found };
+  };
+  rows.forEach((clue, r) => consider(`row ${r + 1}`, marks[r], clue, i => [r, i]));
+  cols.forEach((clue, c) => consider(`column ${c + 1}`, marks.map(row => row[c]), clue, i => [i, c]));
+  return best;
+
+}
+
 // Point out mistakes first; otherwise make the next logical deduction.
 function hint() {
   if (solved) return;
@@ -250,18 +286,7 @@ function hint() {
     return;
   }
 
-  // Choose the line that reveals the most squares.
-  const { rows, cols } = puzzle.clues;
-  let best = null;
-  const consider = (label, line, clue, coords) => {
-    const next = solveLine(line, clue);
-    const found = next
-      .map((v, i) => [...coords(i), v])
-      .filter((_, i) => line[i] === UNKNOWN && next[i] !== UNKNOWN);
-    if (found.length && (!best || found.length > best.found.length)) best = { label, found };
-  };
-  rows.forEach((clue, r) => consider(`row ${r + 1}`, marks[r], clue, i => [r, i]));
-  cols.forEach((clue, c) => consider(`column ${c + 1}`, marks.map(row => row[c]), clue, i => [i, c]));
+  const best = nextStep();
   if (!best) return;
 
   const changes = [];

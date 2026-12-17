@@ -100,8 +100,8 @@ button.dough, button.dough:not(:disabled):hover { transform: scale(var(--squish)
 #room.decorating #bubble { display: none; }
 #ticket { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; list-style: none; margin: 10px 0; padding: 8px 10px;
   color: #2b1a55; background: #fff8e8; border-radius: 12px; }
-.counter { z-index: 105; right: 0; bottom: 0; width: 120px; height: 62px; background: #8a5530; border-top: 10px solid #d99a62; border-radius: 12px 0 0 0; }
-.counter #cup { position: absolute; bottom: 58px; left: 24px; width: 62px; height: 88px; background: #2b1a5588; }
+.counter { z-index: 105; right: 0; bottom: 0; width: 190px; height: 62px; background: #8a5530; border-top: 10px solid #d99a62; border-radius: 12px 0 0 0; }
+.counter #cup { position: absolute; bottom: 58px; left: 10px; width: 62px; height: 88px; background: #2b1a5588; }
 #cats { z-index: 108; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; }
 #room button.cat { position: absolute; width: 64px; height: 70px; margin: -70px 0 0 -32px; padding: 0; border: 0; background: none;
   box-shadow: none; opacity: 1; font-size: 10px; pointer-events: auto; }
@@ -140,3 +140,14 @@ button.dough, button.dough:not(:disabled):hover { transform: scale(var(--squish)
 #adopt small { display: block; color: var(--accent); }
 .portrait svg { display: block; width: 52px; height: 60px; margin: 0 auto; }
 .bar button[data-act="cattery"] { margin-left: 6px; }
+
+.counter #plate { position: absolute; bottom: 48px; left: 84px; width: 100px; }
+.counter #plate svg { display: block; width: 100%; }
+.dish svg { display: block; width: 130px; margin: 0 auto; }
+.sushi-note { display: block; font-size: 13px; }
+#ticket .sushi-line { align-items: center; }
+#ticket .sushi-line svg { width: 56px; vertical-align: middle; }
+.bits button span { font-size: 18px; }
+.rice-pot { display: inline-block; width: 100px; height: 54px; background: #fffaf0; border: 5px solid #9aa0b5; border-top: 0; border-radius: 0 0 28px 28px; }
+.rice-boil { width: min(300px, 80vw); }
+.rice-boil i { background: #ffd0e6; width: 0; }

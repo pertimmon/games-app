@@ -21,9 +21,9 @@ function makeRoad(number) {
   return { length, things };
 }
 
-function newRide(number) {
+function newRide(number, gear = {}) {
   const road = makeRoad(number);
-  return { number, length: road.length, things: road.things, x: 0, speed: 0, air: 0, boba: 100, phase: 'ride',
+  return { number, length: road.length, things: road.things, x: 0, speed: 0, air: 0, boba: 100, phase: 'ride', lid: gear.lid || 0, safe: SAFE + (gear.bumpers || 0), grip: gear.grip || 0,
     friend: FRIENDS[(number - 1) % FRIENDS.length] };
 }
 
@@ -35,7 +35,7 @@ function hop(ride) {
 
 function spill(ride, amount, events, why) {
   if (amount <= 0) return;
-  ride.boba = Math.max(0, ride.boba - amount);
+  ride.boba = Math.max(0, ride.boba - amount * (1 - (ride.lid || 0)));
   events.push(why);
   if (!ride.boba) ride.phase = 'spilled';
 }
@@ -47,7 +47,7 @@ function ride_on(ride, dt, keys) {
   if (keys.brake) {
     // Stamping on the brake at full speed makes the drink slosh.
     if (ride.speed > 75) spill(ride, 8 * dt, events, 'slosh');
-    ride.speed = Math.max(0, ride.speed - 140 * dt);
+    ride.speed = Math.max(0, ride.speed - (140 + (ride.grip || 0)) * dt);
   } else if (keys.go) ride.speed = Math.min(TOP_SPEED, ride.speed + 65 * dt);
   else ride.speed = Math.max(0, ride.speed - 22 * dt);
   ride.x += ride.speed * dt;
@@ -59,7 +59,7 @@ function ride_on(ride, dt, keys) {
     if (thing.passed || ride.x < thing.x) continue;
     thing.passed = true;
     if (ride.air > 0) continue;
-    if (thing.kind === 'bump') spill(ride, (ride.speed - SAFE) * .4, events, 'bump');
+    if (thing.kind === 'bump') spill(ride, (ride.speed - (ride.safe === undefined ? SAFE : ride.safe)) * .4, events, 'bump');
     if (thing.kind === 'cucumber') spill(ride, 25, events, 'cucumber');
     if (thing.kind === 'puddle') spill(ride, (ride.speed - 55) * .4, events, 'puddle');
   }

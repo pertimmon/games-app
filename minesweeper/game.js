@@ -9,6 +9,12 @@ const grid = $('field');
 
 let level = 'easy';
 let field;      // null until the first tap
+Shop.init({ key: 'minesweeper', icon: '🐾', title: 'Paw shop', upgrades: [
+  { id: 'heart', icon: '💖', name: 'Extra heart', about: 'Start each game with another heart', prices: [30, 90] },
+  { id: 'lucky', icon: '🍀', name: 'Lucky paw', about: 'Sometimes a woken cat goes straight back to sleep (no heart lost)', prices: [40, 120] },
+  { id: 'purse', icon: '👛', name: 'Coin purse', about: 'Earn more coins for winning', prices: [35, 100] },
+] });
+const LUCK = [0, .25, .45];
 let opened, flags, woken, hearts, over, seconds;
 let flagging = false;
 
@@ -20,7 +26,7 @@ function newGame(next = level) {
   opened = new Set();
   flags = new Set();
   woken = new Set();
-  hearts = 3;
+  hearts = 3 + Shop.level('heart');
   over = false;
   seconds = 0;
 
@@ -63,7 +69,7 @@ function draw() {
       `Row ${Math.floor(i / size()) + 1}, column ${i % size() + 1}: ${label}`);
   });
   $('left').textContent = `😴 ${LEVELS[level].cats - flags.size - woken.size}`;
-  $('hearts').textContent = '💖'.repeat(hearts) + '🖤'.repeat(3 - hearts);
+  $('hearts').textContent = '💖'.repeat(hearts) + '🖤'.repeat(Math.max(0, 3 + Shop.level('heart') - hearts));
   $('timer').textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   $('hint').disabled = over || !field;
 }
@@ -73,7 +79,8 @@ function reveal(i) {
   if (over || opened.has(i) || flags.has(i) || woken.has(i)) return true;
   if (field.cats.has(i)) {
     woken.add(i);
-    hearts--;
+    if (Math.random() < LUCK[Shop.level('lucky')]) { sound('chime'); $('message').textContent = '🍀 Lucky! The cat purred back to sleep.'; }
+    else hearts--;
     sound('meow');
     return false;
   }
@@ -93,12 +100,14 @@ function finish(awake) {
     over = true;
     buddy('🙀');
     sound('lose');
+    Shop.earn(opened.size / 6);
     $('message').textContent = 'The cats are all awake! Want to try again?';
   } else if (opened.size === size() * size() - field.cats.size) {
     over = true;
     confetti();
+    const prize = Shop.earn(LEVELS[level].cats * 2 * (1 + .5 * Shop.level('purse')));
     buddy('😻');
-    $('message').textContent = '🎉 Purr-fect! You let the cats sleep! 🌟';
+    $('message').textContent = `🎉 Purr-fect! You let the cats sleep! 🌟 +${prize} paws`;
   } else if (awake) {
     buddy('🙀');
     $('message').textContent = 'Meow! You woke a cat. Be careful!';

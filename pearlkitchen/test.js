@@ -1,0 +1,23 @@
+(function () {
+  let failures = 0;
+  const check = (ok, what) => { if (!ok) { failures++; print('FAIL ' + what); } };
+  const b = newBatch();
+  roll(b, 20); stir(b);
+  check(b.step === 'flavour' && !b.sizes.length, 'steps come in order');
+  choose(b, 'pink');
+  add(b, 'flour'); add(b, 'flour');
+  check(b.added.length === 1, 'each ingredient once');
+  add(b, 'water'); add(b, 'sugar');
+  for (let i = 0; i < b.stirsNeeded; i++) stir(b);
+  check(b.step === 'roll' && !roll(b, 3), 'a slip is not a pearl');
+  for (let i = 0; i < b.count; i++) roll(b, 20);
+  check(b.step === 'boil' && !scoop(b), 'not ready yet');
+  boil(b, 99);
+  check(scoop(b), 'ready');
+  syrup(b);
+  check(b.step === 'done' && starsFor(b.sizes) === 3 && starsFor([40, 40]) === 1 && rate(24) === 2, 'stars');
+  const fast = newBatch({ stirs: 4, boil: 3, pearls: 4 });
+  check(fast.stirsNeeded === 4 && fast.boilTime === 2 && fast.count === 10, 'gear');
+  print(failures ? failures + ' failure(s)' : 'all tests passed');
+  if (failures) throw new Error('tests failed');
+})();

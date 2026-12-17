@@ -183,3 +183,42 @@ const DECOR_ART = {
     stroke('M22 34 q4 -12 14 -16', '#fff', 4) + star(56, 14, 9, '#fff')),
   stars: () => svg('0 0 100 60', star(22, 24, 18, '#ffd93d') + star(58, 40, 13, '#ff8ac8') + star(80, 16, 15, '#8fd6ff')),
 };
+
+// ---- Sushi ----
+// One nigiri: a lump of rice with its topping draped over the top.
+const nigiriArt = (cx, cy, topping) => oval(cx, cy + 6, 22, 11, '#ffffff') + oval(cx - 6, cy + 3, 5, 3, '#ffffff', 'stroke="none" opacity=".7"') +
+  path(`M${cx - 26} ${cy - 2} Q${cx} ${cy - 22} ${cx + 26} ${cy - 2} Q${cx + 24} ${cy + 8} ${cx} ${cy + 7} Q${cx - 24} ${cy + 8} ${cx - 26} ${cy - 2}Z`, topping) +
+  stroke(`M${cx - 12} ${cy - 8} Q${cx - 6} ${cy - 1} ${cx - 8} ${cy + 3} M${cx + 2} ${cy - 11} Q${cx + 8} ${cy - 3} ${cx + 5} ${cy + 3}`, '#ffffff99', 2);
+// One slice of a roll, seen from the end: seaweed round the outside, rice, then the fillings in the middle.
+const slicedArt = (cx, cy, fillings) => oval(cx, cy, 15, 15, '#2f5a3a') + oval(cx, cy, 11.5, 11.5, '#ffffff', 'stroke="none"') +
+  fillings.map((c, i) => oval(cx + (fillings.length > 1 ? (i - (fillings.length - 1) / 2) * 7 : 0), cy, fillings.length > 1 ? 4 : 6, fillings.length > 1 ? 4 : 6, c, 'stroke="none"')).join('');
+
+// What is on the plate right now, or what a finished sushi looks like.
+function sushiArt(items, rolled = 0, sliced = false, taps = ROLL_TAPS) {
+  const colour = id => SUSHI_BITS[id].colour;
+  const fillings = items.filter(i => i !== 'nori' && i !== 'rice').map(colour);
+  const plateBase = oval(60, 62, 56, 14, '#f4ecff') + oval(60, 59, 46, 9, '#ffffff', 'stroke="none" opacity=".6"');
+  let top = '';
+  if (!items.length) top = '';
+  else if (items.includes('nori')) {
+    if (sliced) top = slicedArt(30, 46, fillings) + slicedArt(62, 46, fillings) + slicedArt(94, 46, fillings);
+    else if (rolled) {
+      // A log that gets rounder the more it is rolled.
+      const tall = 14 + (taps - rolled) * 6;
+      top = box(20, 48 - tall, 80, tall + 8, '#2f5a3a', 12) + box(16, 40, 8, 16, '#ffffff', 4) + box(96, 40, 8, 16, '#ffffff', 4);
+    } else {
+      // Layers on the seaweed sheet, from the bottom up.
+      top = box(14, 34, 92, 24, '#2f5a3a', 4) + (items.includes('rice') ? box(20, 37, 80, 18, '#ffffff', 3) : '') +
+        fillings.map((c, i) => box(24, 40 + i * 4 - (fillings.length - 1) * 2, 72, 5, c, 2, 'stroke-width="1"')).join('');
+    }
+  } else {
+    top = items.includes('rice') ? nigiriArt(60, 46, fillings[0] || 'transparent') : fillings.map((c, i) => oval(40 + i * 24, 48, 14, 7, c)).join('');
+    if (!items.includes('rice') && !fillings.length) top = '';
+  }
+  return svg('0 0 120 76', plateBase + top);
+}
+// A finished piece of a given kind of sushi, for orders and shops.
+const sushiPicture = id => {
+  const s = SUSHI[id];
+  return sushiArt(s.parts, ROLL_TAPS, s.kind === 'roll');
+};

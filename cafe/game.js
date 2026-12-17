@@ -17,6 +17,9 @@ const wanderers = {};             // cat id -> where it is and where it's headin
 let station = 'drink';
 let pot = { stage: 'choose' };     // the pearl-making pot
 let jars = {};                     // flavour -> { scoops, texture }
+let plate = newPlate();            // the sushi being made
+let rice = 0;                      // scoops of cooked rice ready
+let cooker = { stage: 'idle', seconds: 0 };
 let pouring = false;
 
 const emptyCup = () =>
@@ -29,7 +32,7 @@ const myCats = () => [{ id: 'mochi', icon: '🐱', name: 'Mochi' },
 function say(text) { $('message').textContent = text; }
 
 function startDay() {
-  day = { left: customersFor(save.day), served: 0, earned: 0, stars: 0 };
+  day = { left: customersFor(save.day, perks(save).extra), served: 0, earned: 0, stars: 0 };
   cup = emptyCup();
   decorating = false;
   upgrading = false;
@@ -37,6 +40,9 @@ function startDay() {
   station = 'drink';
   pot = { stage: 'choose' };
   jars = {};
+  plate = newPlate();
+  rice = 0;
+  cooker = { stage: 'idle', seconds: 0 };
   $('summary').hidden = true;
   $('cafe').hidden = false;
   say('Welcome to your café! Tip: boil some pearls first.');
@@ -67,6 +73,7 @@ function ticket(o) {
     `<li>🍬 ${o.sugar}% sugar</li>`,
     `<li>❄️ ${o.ice ? `${o.ice} ice` : 'No ice'}</li>`,
     `<li>⚫ ${o.pearls === 'none' ? 'No pearls' : `${PEARLS[o.pearls].name} pearls`}</li>`,
+    `<li class="sushi-line">🍣 ${SUSHI[o.sushi].name} ${sushiPicture(o.sushi)}</li>`,
   ].join('');
 }
 
@@ -93,8 +100,34 @@ function drinkStation() {
     row('6. Shake and serve',
       button('shake', 1, cup.shaken ? '✅ Shaken' : `👋 Shake (${cup.shakes}/${perks(save).shakes})`, cup.shaken ? 'disabled' : '') +
       button('dump', 1, '🗑️ Start over') +
-      button('serve', 1, '🔔 Serve!', `class="big" ${cup.tea ? '' : 'disabled'}`)),
+      button('serve', 1, '🔔 Serve!', `class="big" ${cup.tea && plate.items.length ? '' : 'disabled'}`)) +
+    (cup.tea && !plate.items.length ? '<p>Don\'t forget the sushi! Visit the sushi counter.</p>' : ''),
   ].join('');
+}
+
+function sushiStation() {
+  const cooking = cooker.stage === 'cook';
+  const rows = [];
+  rows.push(row('1. Cook rice',
+    (cooker.stage === 'idle' ? button('cookrice', 1, '🍚 Cook a pot of rice') : '') +
+    (cooking ? `<span class="rice-pot"></span><span class="meter rice-boil"><i id="rice-fill"></i></span>` : '') +
+    (cooker.stage === 'done' ? button('takerice', 1, `🥄 Scoop the rice into the tub`, 'class="big"') : '') +
+    `<span>🍙 ${rice} scoop${rice === 1 ? '' : 's'} ready</span>`));
+  const bits = Object.keys(SUSHI_BITS).map(id => {
+    const used = plate.items.includes(id);
+    const noRice = id === 'rice' && !rice;
+    return button('bit', id, SUSHI_BITS[id].name, `aria-pressed="${used}" ${used || plate.rolled || noRice ? 'disabled' : ''}`);
+  }).join('');
+  rows.push(row('2. Put it on the plate', bits));
+  const taps = perks(save).rolls;
+  if (isRoll(plate)) {
+    rows.push(row(`3. Roll it up (${plate.rolled}/${taps}), then slice it`,
+      button('rollup', 1, '🎍 Roll', plate.sliced || plate.rolled >= taps || !plate.items.includes('rice') ? 'disabled' : '') +
+      button('slice', 1, '🔪 Slice', plate.rolled >= taps && !plate.sliced ? '' : 'disabled')));
+  }
+  rows.push(row('Done?', button('dumpplate', 1, '🗑️ Start the sushi over')));
+  rows.push(`<div class="dish">${sushiArt(plate.items, plate.rolled, plate.sliced, taps)}</div>`);
+  return rows.join('');
 }
 
 function pearlStation() {
@@ -136,6 +169,10 @@ function renderCup() {
     (cup.pearls ? `<span class="pearls" style="--c:${PEARLS[cup.pearls].colour}">${'<i></i>'.repeat(14)}</span>` : '');
 }
 
+function renderPlate() {
+  $('plate').innerHTML = sushiArt(plate.items, plate.rolled, plate.sliced, perks(save).rolls);
+}
+
 function render() {
   $('day').textContent = `Day ${save.day}`;
   $('coins').textContent = `💰 ${save.coins}`;
@@ -146,7 +183,8 @@ function render() {
   $('ticket').innerHTML = ticket(customer.order);
   $('tab-drink').setAttribute('aria-pressed', station === 'drink');
   $('tab-pearls').setAttribute('aria-pressed', station === 'pearls');
-  $('bench').innerHTML = station === 'drink' ? drinkStation() : pearlStation();
+  $('tab-sushi').setAttribute('aria-pressed', station === 'sushi');
+  $('bench').innerHTML = station === 'drink' ? drinkStation() : station === 'sushi' ? sushiStation() : pearlStation();
   $('work').hidden = decorating || upgrading || adopting;
   $('adopt').hidden = !adopting;
   if (adopting) $('adopt').innerHTML = adoptPanel();
@@ -155,6 +193,7 @@ function render() {
   $('decorate').hidden = !decorating;
   if (decorating) $('decorate').innerHTML = decorPanel();
   renderCup();
+  renderPlate();
   meters();
 }
 
@@ -162,6 +201,8 @@ function render() {
 function meters() {
   if ($('sugar-fill')) $('sugar-fill').style.width = `${cup.sugar / 1.2}%`;
   if ($('boil-fill')) $('boil-fill').style.width = `${pot.seconds / perks(save).boil * 100}%`;
+  if ($('rice-fill')) $('rice-fill').style.width = `${cooker.seconds / perks(save).rice * 100}%`;
+  $('tab-sushi').textContent = cooker.stage === 'done' ? '✅ Rice ready!' : cooker.stage === 'cook' ? '⏳ Rice cooking' : '🍣 Sushi counter';
   $('tab-pearls').textContent = pot.stage !== 'boil' ? '⚫ Pearl kitchen'
     : doneness(pot.seconds, perks(save).boil) === 'chewy' ? '✅ Pearls ready!' : '⏳ Pearls boiling';
 }
@@ -280,7 +321,10 @@ function restyle(kind, list, id) {
 }
 
 function serve() {
-  const { points, notes } = judge(customer.order, cup);
+  const drink = judge(customer.order, cup);
+  const sushi = judgeSushi(customer.order, plate, perks(save).rolls);
+  const points = mealPoints(drink.points, sushi.points);
+  const notes = drink.notes.concat(sushi.notes);
   const stars = starsFor(points);
   const coins = payment(save, points, customer.petted.size);
   save.coins += coins;
@@ -295,6 +339,7 @@ function serve() {
     (notes.length ? ` (${notes.join(', ')})` : ''));
   sparkle($('face'), stars * 8, 60);
   cup = emptyCup();
+  plate = newPlate();
   nextCustomer();
 }
 
@@ -316,6 +361,19 @@ const actions = {
   },
   dump: () => { cup = emptyCup(); },
   serve,
+  cookrice: () => { cooker = { stage: 'cook', seconds: 0 }; },
+  takerice: () => {
+    rice += RICE_SCOOPS;
+    cooker = { stage: 'idle', seconds: 0 };
+    say('Fluffy sushi rice! 🍙');
+  },
+  bit: id => {
+    if (id === 'rice' && !rice) return say('Cook some rice first!');
+    if (addPart(plate, id) && id === 'rice') rice--;
+  },
+  rollup: () => { rollUp(plate, perks(save).rolls); },
+  slice: () => { if (slice(plate, perks(save).rolls)) say('Neat slices! ✂️'); },
+  dumpplate: () => { plate = newPlate(); },
   flavour: f => { pot = { stage: 'knead', flavour: f, taps: 0 }; },
   knead: () => { if (++pot.taps >= perks(save).knead) pot = { ...pot, stage: 'roll', taps: 0 }; },
   roll: () => { if (++pot.taps >= perks(save).roll) pot = { ...pot, stage: 'boil', seconds: 0 }; },
@@ -389,7 +447,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
   if (!b || b.disabled) return;
   const noise = { tea: 'pour', milk: 'pour', ice: 'clink', scoop: 'pop', shake: 'whoosh', dump: 'splash',
-    knead: 'squish', roll: 'pop', lift: 'splash', pet: 'meow', sugar: 'clink' }[b.dataset.act];
+    knead: 'squish', roll: 'pop', bit: 'pop', rollup: 'squish', slice: 'slice', cookrice: 'pour', takerice: 'splash', dumpplate: 'splash', lift: 'splash', pet: 'meow', sugar: 'clink' }[b.dataset.act];
   if (noise) sound(noise);
   const before = save.coins;
   actions[b.dataset.act](b.dataset.value);
@@ -449,6 +507,10 @@ function tick(seconds) {
     cup.sugar = Math.min(120, cup.sugar + seconds * 40);
     pourWait -= seconds;
     if (pourWait <= 0) { pourWait = .1; sound('pour'); }
+  }
+  if (cooker.stage === 'cook') {
+    cooker.seconds = Math.min(perks(save).rice, cooker.seconds + seconds);
+    if (cooker.seconds >= perks(save).rice) { cooker.stage = 'done'; sound('chime'); say('The rice is ready! 🍚'); render(); }
   }
   if (pot.stage === 'boil') pot.seconds = Math.min(perks(save).boil, pot.seconds + seconds);
   placeCats(seconds);

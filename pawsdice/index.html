@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paws &amp; Dice</title>
+  <link rel="stylesheet" href="../nonogram/style.css">
+  <style>
+    main { max-width: 520px; margin: 0 auto; }
+    .bar button { margin: 3px; color: #fff; }
+    button.main { font-size: 19px; background: var(--accent); border-color: var(--accent); color: #2b1a55; }
+    #scene { display: flex; justify-content: space-around; align-items: flex-end; margin: 8px auto; min-height: 150px; }
+    .fighter { text-align: center; flex: 1; }
+    .fighter .pic { font-size: 74px; line-height: 1.1; filter: drop-shadow(0 4px 0 #0005); }
+    .fighter.hurt .pic { animation: shake .4s; }
+    .fighter b { display: block; }
+    .bigpic { font-size: 96px; line-height: 1.1; }
+    .bar-hp { height: 12px; max-width: 130px; margin: 4px auto; background: #0006; border-radius: 99px; overflow: hidden; }
+    .bar-hp i { display: block; height: 12px; background: #ff6b8a; border-radius: 99px; transition: width .4s; }
+    .bar-hp.mine i { background: #6fe0a0; }
+    #die { width: 110px; height: 110px; margin: 4px auto; display: block; }
+    #die.rolling { animation: spin .35s linear infinite; }
+    #die text { font: 900 34px system-ui, sans-serif; fill: #fff; stroke: #2b1a3d; stroke-width: 5px; paint-order: stroke; }
+    .heroes { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+    .heroes button { width: 150px; padding: 12px 8px; font-size: 15px; color: #fff; }
+    .heroes button span { display: block; font-size: 52px; }
+    .heroes button small { display: block; font-weight: 400; margin-top: 4px; }
+    .act small { display: block; font-weight: 400; font-size: 12px; }
+    .act.easy { border-color: #ffd93d; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes shake { 20% { transform: translateX(-8px); } 60% { transform: translateX(8px); } }
+    @media (prefers-reduced-motion: reduce) { #die.rolling, .fighter.hurt .pic { animation: none; } }
+    .no-flex-gap .heroes > * { margin: 5px; }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="home" href="../index.html">← All games</a>
+    <h1>✨ Paws &amp; Dice ✨</h1>
+    <div class="status"><span id="hp"></span><span id="bag"></span><span id="where"></span></div>
+    <div id="scene"></div>
+    <svg id="die" viewBox="0 0 120 120" aria-label="twenty-sided dice"><polygon points="60,6 108,34 108,86 60,114 12,86 12,34" fill="#8a5cf6" stroke="#2b1a3d" stroke-width="6" stroke-linejoin="round"/>
+      <polygon points="60,6 108,34 60,40 12,34" fill="#ffffff33"/><polygon points="60,40 108,86 60,114 12,86" fill="#0000001f"/><text x="60" y="76" text-anchor="middle" id="face">20</text></svg>
+    <p id="message" role="status"></p>
+    <div class="bar" id="actions"></div>
+    <p class="help">Pick a cat hero and explore nine rooms to find the dragon. Roll the twenty-sided dice: add your bonus and try to beat the number. A 20 is a super hit and a 1 is a goof. No timer!</p>
+  </main>
+  <script src="../compat.js"></script>
+  <script src="../nonogram/fx.js"></script>
+  <script src="../sfx.js"></script>
+  <script src="../shop.js"></script>
+  <script src="logic.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

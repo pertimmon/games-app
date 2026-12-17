@@ -14,6 +14,30 @@ const PEARLS = {
 };
 const SUGARS = [25, 50, 75, 100];
 
+// Sushi: every order wants a drink AND a piece of sushi.
+const SUSHI_BITS = {
+  nori: { name: 'Seaweed', colour: '#2f5a3a' },
+  rice: { name: 'Rice', colour: '#ffffff' },
+  salmon: { name: 'Salmon', colour: '#ff8a65' },
+  tuna: { name: 'Tuna', colour: '#e0405a' },
+  cucumber: { name: 'Cucumber', colour: '#7fd06a' },
+  avocado: { name: 'Avocado', colour: '#b5d86a' },
+  crab: { name: 'Crab', colour: '#ff9b8a' },
+  egg: { name: 'Egg', colour: '#ffd93d' },
+};
+// A nigiri is a lump of rice with a topping. A roll is wrapped in seaweed, rolled up and sliced.
+const SUSHI = {
+  salmon: { name: 'Salmon nigiri', kind: 'nigiri', parts: ['rice', 'salmon'], free: true },
+  cucumber: { name: 'Cucumber roll', kind: 'roll', parts: ['nori', 'rice', 'cucumber'], free: true },
+  tuna: { name: 'Tuna nigiri', kind: 'nigiri', parts: ['rice', 'tuna'] },
+  tunaroll: { name: 'Tuna roll', kind: 'roll', parts: ['nori', 'rice', 'tuna'] },
+  egg: { name: 'Egg nigiri', kind: 'nigiri', parts: ['rice', 'egg'] },
+  california: { name: 'California roll', kind: 'roll', parts: ['nori', 'rice', 'crab', 'avocado'] },
+};
+const RICE_SECONDS = 5;       // cooking time for a pot of rice
+const RICE_SCOOPS = 6;        // how many pieces of sushi one pot makes
+const ROLL_TAPS = 3;
+
 // Things bought with coins between days.
 const SHOP = [
   { id: 'taro', icon: '🍠', name: 'Taro tea', cost: 40, kind: 'tea' },
@@ -27,6 +51,10 @@ const SHOP = [
   { id: 'domino', icon: '🐈', name: 'Adopt Domino', cost: 80, kind: 'cat' },
   { id: 'nimbus', icon: '🐈', name: 'Adopt Nimbus', cost: 150, kind: 'cat' },
   { id: 'clover', icon: '🐈', name: 'Adopt Clover', cost: 250, kind: 'cat' },
+  { id: 'tuna', icon: '🍣', name: 'Tuna nigiri', cost: 45, kind: 'sushi' },
+  { id: 'tunaroll', icon: '🍣', name: 'Tuna roll', cost: 60, kind: 'sushi' },
+  { id: 'egg', icon: '🍣', name: 'Egg nigiri', cost: 70, kind: 'sushi' },
+  { id: 'california', icon: '🍣', name: 'California roll', cost: 110, kind: 'sushi' },
 ];
 
 // Better equipment. One price for each step.
@@ -36,6 +64,10 @@ const UPGRADES = {
   roller: { icon: '⚙️', name: 'Pearl machine', about: 'Less kneading and rolling', prices: [50, 120] },
   shaker: { icon: '🍸', name: 'Super shaker', about: 'Fewer shakes needed', prices: [30, 80] },
   syrup: { icon: '🍯', name: 'Magic syrup', about: 'Perfect sugar in one tap', prices: [150] },
+  cooker: { icon: '🍚', name: 'Rice cooker', about: 'Rice cooks faster', prices: [40, 100] },
+  mat: { icon: '🎍', name: 'Bamboo mat', about: 'Fewer rolls for sushi rolls', prices: [45, 110] },
+  sign: { icon: '🏮', name: 'Shiny sign', about: 'More customers every day', prices: [60, 150] },
+  treats: { icon: '🐟', name: 'Cat treats', about: 'Petting a cat makes a bigger tip', prices: [50, 120] },
   tips: { icon: '💝', name: 'Tip jar', about: 'Bigger tips for good drinks', prices: [60, 130, 250] },
 };
 const upgradeLevel = (save, id) => (save.upgrades && save.upgrades[id]) || 0;
@@ -47,6 +79,10 @@ const perks = save => ({
   knead: [6, 4, 2][upgradeLevel(save, 'roller')],
   roll: [8, 5, 2][upgradeLevel(save, 'roller')],
   shakes: [5, 3, 1][upgradeLevel(save, 'shaker')],
+  rice: [RICE_SECONDS, 3, 1.5][upgradeLevel(save, 'cooker')],
+  rolls: [ROLL_TAPS, 2, 1][upgradeLevel(save, 'mat')],
+  extra: upgradeLevel(save, 'sign'),
+  petTip: 2 + upgradeLevel(save, 'treats'),
   autoSugar: upgradeLevel(save, 'syrup') > 0,
   tip: upgradeLevel(save, 'tips') * 3,
 });
@@ -139,11 +175,12 @@ function menu(save) {
   return {
     teas: Object.keys(TEAS).filter(t => t === 'black' || t === 'green' || has(save, t)),
     pearls: Object.keys(PEARLS).filter(p => p === 'brown' || has(save, p)),
+    sushi: Object.keys(SUSHI).filter(s => SUSHI[s].free || has(save, s)),
   };
 }
 
 const choose = (list, random) => list[Math.floor(random() * list.length)];
-const customersFor = day => Math.min(3 + day, 7);
+const customersFor = (day, extra = 0) => Math.min(3 + day, 7) + extra;
 
 function makeOrder(save, random = Math.random) {
   const { teas, pearls } = menu(save);
@@ -153,6 +190,7 @@ function makeOrder(save, random = Math.random) {
     sugar: choose(SUGARS, random),
     ice: Math.floor(random() * 4),
     pearls: choose([...pearls, ...pearls, 'none'], random),
+    sushi: choose(menu(save).sushi, random),
   };
 }
 
@@ -181,6 +219,44 @@ function judge(order, cup) {
   return { points, notes };
 }
 
+// ---- making sushi on a plate ----
+const newPlate = () => ({ items: [], rolled: 0, sliced: false });
+const isRoll = plate => plate.items.includes('nori');
+
+// Put one thing on the plate. Nothing more can go on once rolling has begun.
+function addPart(plate, part) {
+  if (!SUSHI_BITS[part] || plate.items.includes(part) || plate.rolled) return false;
+  plate.items.push(part);
+  return true;
+}
+function rollUp(plate, taps = ROLL_TAPS) {
+  if (!isRoll(plate) || plate.sliced || !plate.items.includes('rice')) return false;
+  plate.rolled = Math.min(taps, plate.rolled + 1);
+  return true;
+}
+function slice(plate, taps = ROLL_TAPS) {
+  if (!isRoll(plate) || plate.rolled < taps) return false;
+  plate.sliced = true;
+  return true;
+}
+const finished = (plate, taps = ROLL_TAPS) => plate.items.length > 0 && (!isRoll(plate) || (plate.rolled >= taps && plate.sliced));
+
+// Points out of 100: the right ingredients are worth 70, a neat finish 30.
+function judgeSushi(order, plate, taps = ROLL_TAPS) {
+  const want = SUSHI[order.sushi].parts;
+  const notes = [];
+  want.filter(p => !plate.items.includes(p)).forEach(p => notes.push(`no ${SUSHI_BITS[p].name.toLowerCase()}`));
+  plate.items.filter(p => !want.includes(p)).forEach(p => notes.push(`extra ${SUSHI_BITS[p].name.toLowerCase()}`));
+  const right = plate.items.filter(p => want.includes(p)).length;
+  let points = Math.round(70 * right / Math.max(want.length, plate.items.length, 1));
+  if (finished(plate, taps)) points += 30;
+  else notes.push(isRoll(plate) ? 'not rolled and sliced' : 'sushi missing');
+  return { points, notes };
+}
+
+// The drink and the sushi each count for half.
+const mealPoints = (drink, sushi) => Math.round((drink + sushi) / 2);
+
 const starsFor = points => (points >= 95 ? 3 : points >= 70 ? 2 : 1);
 
 // `pets` is how many cats were petted while this customer was here.
@@ -188,6 +264,6 @@ function payment(save, points, pets) {
   const price = 4 + starsFor(points) * 3;
   // Every decoration on show adds a coin, up to eight.
   const decor = DECOR.filter(i => has(save, i.id) && !save.hidden.includes(i.id)).length;
-  const tip = points >= 70 ? 4 + Math.min(decor, 8) + pets * 2 + perks(save).tip : 0;
+  const tip = points >= 70 ? 4 + Math.min(decor, 8) + pets * perks(save).petTip + perks(save).tip : 0;
   return price + tip;
 }

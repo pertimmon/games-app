@@ -4,7 +4,9 @@ const PADDLE = { h: 17, inset: 6, speed: 55 };
 const BALL = { r: 2.4, start: 34, faster: 2.5, max: 70 };
 const WINNING = 3;
 
-const clampPaddle = y => Math.min(COURT.h - PADDLE.h / 2, Math.max(PADDLE.h / 2, y));
+// Each paw can be a little longer than usual (state.extra = [left, right]).
+const paddleH = (state, side) => PADDLE.h + ((state && state.extra && state.extra[side]) || 0);
+const clampPaddle = (y, h = PADDLE.h) => Math.min(COURT.h - h / 2, Math.max(h / 2, y));
 
 // Put the yarn in the middle, heading towards player `to` (0 left, 1 right).
 function serveBall(state, to, random = Math.random) {
@@ -62,7 +64,7 @@ function computerMove(state, level, dt, pace = 1, random = Math.random) {
 // Returns 'hit', 'point' or null.
 function update(state, dt, moves, random = Math.random, pace = 1) {
   if (state.winner !== null) return null;
-  state.paddles = state.paddles.map((y, i) => clampPaddle(y + moves[i] * paddleSpeed(pace) * dt));
+  state.paddles = state.paddles.map((y, i) => clampPaddle(y + moves[i] * paddleSpeed(pace) * dt, paddleH(state, i)));
 
   const b = state.ball;
   const before = b.x;
@@ -78,7 +80,7 @@ function update(state, dt, moves, random = Math.random, pace = 1) {
   // Where the yarn was as it reached the paddle, not where the step ended.
   const part = b.x === before ? 1 : Math.min(1, Math.max(0, (face - before) / (b.x - before)));
   const y = beforeY + (b.y - beforeY) * part;
-  const off = (y - state.paddles[side]) / (PADDLE.h / 2 + BALL.r);
+  const off = (y - state.paddles[side]) / (paddleH(state, side) / 2 + BALL.r);
   // Did it cross the paddle's face during this step, within reach?
   if ((before - face) * dir <= 0 && (b.x - face) * dir >= 0 && Math.abs(off) <= 1) {
     // Hitting nearer the end of a paddle sends it off at a steeper angle.

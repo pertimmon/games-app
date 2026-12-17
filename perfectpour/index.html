@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Perfect Pour</title>
+  <link rel="stylesheet" href="../nonogram/style.css">
+  <style>
+    main { max-width: 480px; margin: 0 auto; }
+    .bar button { margin: 3px; color: #fff; }
+    .bar button.main, button.main { font-size: 19px; background: var(--accent); border-color: var(--accent); color: #2b1a55; }
+    .pad { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .pad:not(:disabled):hover { transform: none; }
+    #glass { display: block; width: 260px; margin: 6px auto; }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="home" href="../index.html">← All games</a>
+    <h1>✨ Perfect Pour ✨</h1>
+    <div class="status"><span id="level"></span><span id="stars"></span></div>
+    <h2 id="ask"></h2>
+    <svg id="glass" viewBox="0 0 200 260" role="img" aria-label="A cup being filled"></svg>
+    <p id="message" role="status"></p>
+    <div class="bar">
+      <button id="pour" class="pad main">🥤 Hold to pour</button>
+      <button id="next" class="main" hidden></button>
+    </div>
+    <p class="help">Hold the button (or <kbd>Space</kbd>) and let go when the drink reaches the dotted line.</p>
+  </main>
+  <script src="../compat.js"></script>
+  <script src="../nonogram/fx.js"></script>
+  <script src="../sfx.js"></script>
+  <script src="../shop.js"></script>
+  <script src="logic.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

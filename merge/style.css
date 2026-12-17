@@ -1,8 +1,8 @@
-main { max-width: 520px; margin: 0 auto; }
-#orders { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
-.order { display: grid; grid-template-columns: 1fr 1fr; align-items: center; padding: 6px; color: #2b1a55; background: #fff8e8; border-radius: 16px; }
-.order svg { display: block; width: 100%; max-height: 64px; }
-.order small { grid-column: 1 / -1; line-height: 1.3; min-height: 3.9em; }
+main { max-width: 760px; margin: 0 auto; }
+#orders { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 10px; }
+.order { display: grid; grid-template-columns: 1fr 1fr; min-width: 0; align-content: start; align-items: center; padding: 6px; color: #2b1a55; background: #fff8e8; border-radius: 16px; }
+.order svg { display: block; width: 100%; max-height: 52px; }
+.order small { grid-column: 1 / -1; line-height: 1.3; min-height: 5.4em; font-size: 12px; }
 .order button { grid-column: 1 / -1; color: #fff; padding: 3px 4px; }
 .order .swap { margin-top: 4px; font-size: 11px; color: #2b1a55; background: #f4ddc0; }
 .order .cat { position: relative; }
@@ -10,9 +10,9 @@ main { max-width: 520px; margin: 0 auto; }
 
 #board {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(8, 1fr);
   gap: 5px;
-  max-width: 440px;
+  max-width: 590px;
   margin: 0 auto;
   padding: 8px;
   background: #8a5530;
@@ -49,6 +49,10 @@ main { max-width: 520px; margin: 0 auto; }
 #board.theme-sakura, .swatch.theme-sakura { background: #e86a9c; }
 #board.theme-mint, .swatch.theme-mint { background: #2f9e7a; }
 #board.theme-night, .swatch.theme-night { background: #241a5e; }
+#board.theme-ocean, .swatch.theme-ocean { background: linear-gradient(#4fc3e8, #1c5fa8); }
+#board.theme-sunset, .swatch.theme-sunset { background: linear-gradient(#ffb347, #c8488a); }
+#board.theme-candy, .swatch.theme-candy { background: repeating-linear-gradient(45deg, #ff6b9d 0, #ff6b9d 14px, #fff 14px, #fff 28px); }
+#board.theme-rainbow, .swatch.theme-rainbow { background: linear-gradient(135deg, #ff6b6b, #ffd93d, #6fe08a, #5ab4ff, #c89bff); }
 #board.theme-sakura button { background-color: #ffe3ee; }
 #board.theme-mint button { background-color: #ddf7ea; }
 #board.theme-night button { background-color: #cfc6ff; }
@@ -60,3 +64,13 @@ main { max-width: 520px; margin: 0 auto; }
   #board svg { height: 52px; }
 }
 .no-flex-gap #ladder figure { margin: 0 1px; }
+
+/* One row of six: the cards are narrow, so keep the buttons small. */
+.order { padding: 4px; }
+.order button { font-size: 13px; }
+.order .swap { font-size: 10px; padding: 3px 1px; white-space: nowrap; }
+/* Phones are too narrow for six across. */
+@media (max-width: 560px) {
+  #orders { grid-template-columns: repeat(3, 1fr); }
+  #board { grid-template-columns: repeat(6, 1fr); }
+}

@@ -1,14 +1,14 @@
 const $ = id => document.getElementById(id);
 const SAVE_KEY = 'bobabloom.save';
-const CAT_IDS = ['mochi', 'biscuit', 'pepper'];
-const CAT_NAMES = ['Mochi', 'Biscuit', 'Pepper'];
+const CAT_NAMES = VISITORS.map(id => id[0].toUpperCase() + id.slice(1));
 
 let state;
 let selected = null;
 try { state = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch {}
-if (!state || !state.board || state.board.length !== CELLS) state = newGame();
+if (!state || !state.board || !state.orders || state.board.length > CELLS) state = newGame();
 addShop(state);
 state.board = state.board.map(item => (item && CHAINS[item.chain] ? item : null));
+state.orders = state.orders.map(o => (CHAINS[o.chain] ? o : Object.assign({ cat: o.cat }, makeOrder(state.served))));
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch {} };
 
 const say = text => { $('message').textContent = text; };
@@ -23,11 +23,13 @@ const BOBA = [[42, 80], [51, 81], [60, 79], [46, 72], [56, 72]];
 
 function picture(item) {
   const { liquid } = CHAINS[item.chain];
-  const dark = item.chain === 'berry' ? '#b81f5c' : '#3b2012';
-  const leaf = item.chain === 'berry' ? '#ff6b8f' : '#6fce6a';
+  const { pearl: dark, leaf } = CHAINS[item.chain];
   return svg('0 0 100 100', [
-    // 0: a leaf (or a strawberry for the berry drinks)
-    () => item.chain === 'berry'
+    // 0: the ingredient the flavour starts from
+    () => item.chain === 'mango'
+      ? path('M30 34 Q62 12 80 38 Q94 70 60 86 Q26 96 18 68 Q14 46 30 34Z', leaf) + stroke('M32 34 L26 20', '#2f7a3f', 5) +
+        path('M28 22 Q44 6 56 18 Q44 32 28 22Z', '#6fce6a')
+      : item.chain === 'berry'
       ? path('M50 88 Q20 62 24 42 Q32 28 50 38 Q68 28 76 42 Q80 62 50 88Z', leaf) +
         path('M34 34 L50 40 L66 34 L58 26 L50 32 L42 26Z', '#4ca85a') +
         pearls([[40, 52], [56, 50], [48, 66], [62, 62]], '#ffe680')
@@ -59,7 +61,7 @@ function render() {
   $('orders').innerHTML = state.orders.map((o, slot) => {
     const ready = state.board.some(item => same(item, o));
     return `<div class="order">
-      <div class="cat">${sittingCat(CAT_IDS[o.cat])}<span class="hat">${hat}</span></div>
+      <div class="cat">${sittingCat(VISITORS[o.cat])}<span class="hat">${hat}</span></div>
       <div class="want">${picture(o)}</div>
       <small>${CAT_NAMES[o.cat]} wants<br><b>${nameOf(o)}</b></small>
       <button data-serve="${slot}" ${ready ? '' : 'disabled'}>Serve 💰${reward(o, state.upgrades.tips)}</button>
@@ -75,15 +77,16 @@ function render() {
       selected !== null && selected !== i && same(item, state.board[selected]) && item.level < TOP && 'match']
       .filter(Boolean).join(' ');
     cell.setAttribute('aria-label',
-      `Row ${Math.floor(i / COLS) + 1}, column ${i % COLS + 1}: ${item ? nameOf(item) : 'empty'}`);
+      `Square ${i + 1}: ${item ? nameOf(item) : 'empty'}`);
   });
 
   $('board').className = `theme-${state.theme}`;
   const picked = state.board[selected];
   $('wand').disabled = !picked || picked.level >= TOP || state.coins < WAND_PRICE;
+  $('bin').disabled = !picked;
   renderShop();
 
-  $('ladder').innerHTML = unlocked(state.served).map(chain => '<div>' +
+  $('ladder').innerHTML = FLAVOURS.map(chain => '<div>' +
     LEVELS.map((_, level) => `<figure>${picture({ chain, level })}<figcaption>${level + 1}</figcaption></figure>`)
       .join('<i>➜</i>') + '</div>').join('');
   persist();
@@ -118,14 +121,14 @@ function renderShop() {
 }
 
 function move(from, to) {
-  const result = moveItem(state.board, from, to);
+  const result = moveItem(state.board, from, to, LUCK[state.upgrades.lucky]);
   selected = null;
   render();
-  if (result === 'merge') {
+  if (result === 'merge' || result === 'lucky') {
     const item = state.board[to];
     sound(item.level > 2 ? 'chime' : 'pop');
     sparkle($('board').children[to], 4 + item.level * 3, 30 + item.level * 8);
-    say(`You made ${nameOf(item)}!`);
+    say(result === 'lucky' ? `🍀 Lucky! You made ${nameOf(item)}!` : `You made ${nameOf(item)}!`);
     if (item.level === TOP) confetti(60);
   }
 }
@@ -183,17 +186,23 @@ $('board').addEventListener('click', e => {
 });
 
 $('supply').addEventListener('click', () => {
-  const places = [];
-  for (let i = 0; i <= state.upgrades.basket; i++) {
-    const at = deliver(state.board, state.served, Math.random, state.upgrades.leaves);
-    if (at >= 0) places.push(at);
-  }
-  if (!places.length) return say('The table is full! Merge some twins to make room.');
+  const places = deliverAll(state);
+  if (!places.length) return say('The table is full! Merge some twins, or throw something away.');
   sound('bounce');
   selected = null;
   render();
   places.forEach(at => sparkle($('board').children[at], 3, 24));
 });
+
+$('bin').addEventListener('click', () => {
+  if (selected === null) return;
+  state.board[selected] = null;
+  selected = null;
+  sound('whoosh');
+  say('Thrown away!');
+  render();
+});
+
 $('wand').addEventListener('click', () => {
   const at = selected;
   if (at === null || !useWand(state, at)) return;
@@ -230,7 +239,6 @@ $('orders').addEventListener('click', e => {
   }
   const b = e.target.closest('[data-serve]');
   if (!b) return;
-  const before = unlocked(state.served).length;
   const cat = CAT_NAMES[state.orders[b.dataset.serve].cat];
   sparkle(b, 20, 70);
   sound('coins');
@@ -238,10 +246,6 @@ $('orders').addEventListener('click', e => {
   if (!coins) return;
   selected = null;
   say(`${cat} purrs happily! +${coins} coins`);
-  if (unlocked(state.served).length > before) {
-    confetti();
-    say('🍓 New! Strawberry drinks are now on the menu!');
-  }
   render();
 });
 

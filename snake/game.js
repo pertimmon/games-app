@@ -31,6 +31,14 @@ for (const [part, [, options]] of Object.entries(LOOKS)) {
   if (!options.includes(look[part])) look[part] = options[0];
 }
 
+Shop.init({ key: 'snake', icon: '🐟', title: 'Snack shop', upgrades: [
+  { id: 'extra', icon: '🍀', name: 'Second chance', about: 'Get out of a tangle: the kitty shrinks and carries on, once each game', prices: [40, 120] },
+  { id: 'gold', icon: '✨', name: 'Golden tuna', about: 'Earn more coins for every tuna', prices: [30, 90] },
+  { id: 'cozy', icon: '🐢', name: 'Cozy pace', about: 'The kitty walks a little slower', prices: [25, 70] },
+] });
+const pace = () => SPEEDS[speed] * (1 + .12 * Shop.level('cozy'));
+let lives = 0;
+
 let state, previous;       // previous = where each part was, for smooth walking
 let speed = 'tiptoe';
 let running = false;
@@ -42,6 +50,7 @@ try { best = Number(localStorage.getItem(BEST_KEY)) || 0; } catch {}
 
 function reset() {
   state = newState(SIZE);
+  lives = Shop.level('extra');
   previous = state.cat.map(p => [...p]);
   running = false;
   since = steps = 0;
@@ -72,6 +81,16 @@ function steer(dir) {
 function tick() {
   const before = state.cat.map(p => [...p]);
   const ate = step(state);
+  if (state.over && !state.won && lives > 0) {
+    // Second chance: shrink back to a small cat and keep going.
+    lives--;
+    state.over = false;
+    state.cat.splice(3);
+    previous = state.cat.map(p => [...p]);
+    sound('bounce');
+    $('message').textContent = `Phew! The kitty wriggled free. ${lives ? `${lives} more chance` : 'No more chances'} this game.`;
+    return;
+  }
   if (state.over && !state.won) {
     running = false;
     buddy('🙀');
@@ -86,6 +105,7 @@ function tick() {
   if (!ate) return;
 
   sound('chime');
+  Shop.earn(1 + Shop.level('gold'));
   buddy('😻');
   if (state.eaten > best) {
     best = state.eaten;
@@ -281,13 +301,13 @@ function draw(time, t) {
 function frame(time) {
   if (running) {
     since += Math.min(time - (last === null ? time : last), 100);
-    if (since >= SPEEDS[speed]) {
-      since -= SPEEDS[speed];
+    if (since >= pace()) {
+      since -= pace();
       tick();
     }
   }
   last = time;
-  draw(time, state.over ? 1 : Math.min(since / SPEEDS[speed], 1));
+  draw(time, state.over ? 1 : Math.min(since / pace(), 1));
   requestAnimationFrame(frame);
 }
 

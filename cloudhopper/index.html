@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cloud Hopper</title>
+  <link rel="stylesheet" href="../nonogram/style.css">
+  <style>
+    main { max-width: 400px; margin: 0 auto; }
+    #stage { position: relative; width: 100%; max-width: 360px; margin: 8px auto; }
+    canvas { display: block; width: 100%; height: auto; border: 4px solid #fff; border-radius: 18px; background: #8fd6ff; touch-action: none; }
+    #cover { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; justify-content: center; align-items: center;
+      padding: 16px; color: #2b1a55; text-align: center; background: #fff8e8dd; border-radius: 18px; }
+    #cover[hidden] { display: none; }
+    #cover button { margin-top: 10px; font-size: 20px; background: var(--accent); border-color: var(--accent); color: #2b1a55; }
+    #cats { display: flex; flex-wrap: wrap; justify-content: center; }
+    #cats button { width: 54px; height: 62px; margin: 3px; padding: 3px; }
+    #cats button svg { display: block; width: 100%; height: 100%; }
+    #cats button[aria-pressed="true"] { background: var(--accent); }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="home" href="../index.html">← All games</a>
+    <h1>✨ Cloud Hopper ✨</h1>
+    <div class="status"><span id="hearts"></span><span id="score"></span><span id="best"></span></div>
+    <div id="stage">
+      <canvas id="sky" width="360" height="560" aria-label="Sky with clouds"></canvas>
+      <div id="cover"><h2 id="headline">Ready to hop?</h2><p id="sub"></p><button id="go">Let's go!</button></div>
+    </div>
+    <p id="message" role="status"></p>
+    <div id="cats" aria-label="Choose your cat"></div>
+    <p class="help">Slide your finger (or use ← →) to steer. The cat hops by itself! Pink clouds are springs, and fluffy ones pop after one jump.
+      If you fall, a balloon lifts you back up, but it costs a heart.</p>
+  </main>
+  <script src="../compat.js"></script>
+  <script src="../nonogram/fx.js"></script>
+  <script src="../sfx.js"></script>
+  <script src="../shop.js"></script>
+  <script src="../cafe/art.js"></script>
+  <script src="logic.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

@@ -104,10 +104,10 @@ function makeLevel(level, random = seeded(level)) {
 const standingAt = (x, y) =>
   ({ x, y: y - HALF + 1, a: Math.PI / 2, vx: 0, vy: 0, spin: 0, stuck: true, air: 0 });
 
-function newGame(level = 1, random = seeded(level)) {
+function newGame(level = 1, random = seeded(level), gear = {}) {
   const course = makeLevel(level, random);
-  return { ...course, level, claw: standingAt(20, 82), safeSpot: { x: 20, on: 0 }, time: 0, flips: FLIPS,
-    hearts: HEARTS, score: 0, phase: 'play', multiplier: 1 };
+  return { ...course, level, claw: standingAt(20, 82), safeSpot: { x: 20, on: 0 }, time: 0, flips: FLIPS + (gear.flips || 0), maxFlips: FLIPS + (gear.flips || 0),
+    hearts: HEARTS + (gear.hearts || 0), maxHearts: HEARTS + (gear.hearts || 0), score: 0, phase: 'play', multiplier: 1 };
 }
 
 function flip(state) {
@@ -135,7 +135,7 @@ function fail(state, events) {
   if (state.hearts <= 0) state.phase = 'over';
   else {
     state.claw = standingAt(state.safeSpot.x, state.platforms[state.safeSpot.on].y);
-    state.flips = FLIPS;
+    state.flips = state.maxFlips || FLIPS;
   }
 }
 
@@ -185,7 +185,7 @@ function update(state, dt) {
     if (wood && Math.sin(c.a) > .3 && c.vy > 0) {
       Object.assign(c, { y: wood.y + 1 - Math.sin(c.a) * HALF, vx: 0, vy: 0, spin: 0, stuck: true });
       state.safeSpot = { x: Math.max(wood.x1 + 4, Math.min(wood.x2 - 4, c.x)), on: state.platforms.indexOf(wood) };
-      state.flips = FLIPS;
+      state.flips = state.maxFlips || FLIPS;
       events.push('stick');
       return events;
     }
@@ -193,7 +193,7 @@ function update(state, dt) {
     const hit = under(state, paw(c)) || wood || under(state, c);
     if (hit && c.vy > 0) {
       Object.assign(c, { y: c.y - 2, vy: -42, vx: 4, spin: SPIN * .8, air: .1 });
-      state.flips = FLIPS;
+      state.flips = state.maxFlips || FLIPS;
       events.push('bounce');
     }
   }

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dream Garden</title>
+  <link rel="stylesheet" href="../nonogram/style.css">
+  <style>
+    main { max-width: 480px; margin: 0 auto; }
+    #seeds { display: flex; flex-wrap: wrap; justify-content: center; }
+    #seeds button { width: 104px; margin: 3px; padding: 4px; color: #fff; font-size: 12px; }
+    #seeds button[aria-pressed="true"] { color: #2b1a55; }
+    #seeds svg { display: block; width: 44px; margin: 0 auto; }
+    #plots { display: grid; grid-template-columns: repeat(4, 1fr); grid-gap: 6px; margin: 10px 0; padding: 8px; background: #8a5530; border-radius: 18px; }
+    #plots button { min-width: 0; padding: 2px; color: #2b1a55; background: #b97c48; border: 3px solid #7a4a28; border-radius: 12px; font-size: 11px; line-height: 1.2; }
+    #plots button:hover { transform: none; box-shadow: none; }
+    #plots button svg { display: block; width: 100%; }
+    #plots button.thirsty { border-color: #5ab4ff; }
+    #plots button.ripe { border-color: #ffd93d; background: #d9a56b; }
+    #sky { font-size: 15px; }
+    #shop { padding: 4px 10px 10px; color: #2b1a55; background: #fff8e8; border-radius: 16px; text-align: left; }
+    #shop .item { display: grid; grid-template-columns: 34px 1fr auto; grid-gap: 8px; align-items: center; margin: 6px 0; }
+    #shop .icon { font-size: 24px; text-align: center; }
+    #shop small { display: block; }
+    #shop button { color: #fff; padding: 6px 10px; min-width: 76px; }
+    #book { display: flex; flex-wrap: wrap; justify-content: center; font-size: 13px; }
+    #book span { margin: 3px; padding: 3px 9px; background: #fff3; border-radius: 99px; }
+    .bar button { margin: 3px; color: #fff; }
+    #day { font-size: 19px; background: var(--accent); border-color: var(--accent); color: #2b1a55; }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="home" href="../index.html">← All games</a>
+    <h1>✨ Dream Garden ✨</h1>
+    <div class="status"><span id="days"></span><span id="coins"></span><span id="sky"></span></div>
+    <h2>1. Pick a seed</h2>
+    <div id="seeds"></div>
+    <h2>2. Plant it, water it, pick it!</h2>
+    <div id="plots"></div>
+    <p id="message" role="status"></p>
+    <div class="bar">
+      <button id="day">🌙 Next day</button>
+      <button id="open-shop">🛍️ Garden shop</button>
+    </div>
+    <div id="shop" hidden></div>
+    <h3>My garden book</h3>
+    <div id="book"></div>
+    <p class="help">Tap an empty patch to plant, a dry plant to water it, and a ripe one to pick it. Plants only grow at night if they've had water, and nothing happens until you press Next day.</p>
+  </main>
+  <script src="../compat.js"></script>
+  <script src="../nonogram/fx.js"></script>
+  <script src="../sfx.js"></script>
+  <script src="../cafe/art.js"></script>
+  <script src="logic.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

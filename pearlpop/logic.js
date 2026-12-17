@@ -34,7 +34,7 @@ function randomRow(state, row, level, random) {
   const line = [];
   for (let col = 0; col < widthOf(state, row); col++) {
     // Copy a neighbour quite often, so there are clumps to aim for.
-    const near = col && random() < .45 ? line[col - 1] : Math.floor(random() * colours(level));
+    const near = col && random() < .45 ? line[col - 1] : Math.floor(random() * Math.max(3, colours(level) - (state.calm || 0)));
     line.push(near);
   }
   return line;
@@ -46,8 +46,8 @@ function draw1(state, random) {
   return left.length ? left[Math.floor(random() * left.length)] : 0;
 }
 
-function newGame(level = 1, random = Math.random) {
-  const state = { level, grid: [], parity: 0, misses: 0, score: 0, phase: 'play' };
+function newGame(level = 1, random = Math.random, gear = {}) {
+  const state = { level, grid: [], parity: 0, misses: 0, score: 0, phase: 'play', patient: gear.patient || 0, calm: gear.calm || 0 };
   const rows = Math.min(7, 3 + Math.ceil(level / 2));
   for (let row = 0; row < rows; row++) state.grid.push(randomRow(state, row, level, random));
   state.current = draw1(state, random);
@@ -116,7 +116,7 @@ function land(state, row, col, random = Math.random) {
     const held = new Set(joined(state, top, () => true).map(String));
     result.dropped = take(cells(state).filter(([r, c]) => !held.has(`${r},${c}`)).map(c => [c[0], c[1]]));
     state.score += result.popped.length * 10 + result.dropped.length * 20;
-  } else if (++state.misses >= patience(state.level)) {
+  } else if (++state.misses >= patience(state.level) + (state.patient || 0)) {
     state.misses = 0;
     state.parity ^= 1;
     state.grid.unshift(randomRow(state, 0, state.level, random));

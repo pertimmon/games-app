@@ -11,6 +11,12 @@ const SAVE_KEY = 'pawbeats.best';
 let best = {}, easy = true;
 try { best = JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch {}
 let audio = null, speaker = null;
+Shop.init({ key: 'pawbeats', icon: '🎵', title: 'Band shop', upgrades: [
+  { id: 'wide', icon: '🐾', name: 'Wide paws', about: 'Taps count even if you are a little early or late', prices: [35, 90, 200] },
+  { id: 'streak', icon: '🔥', name: 'Hot streak', about: 'Earn notes for every 10 in a row', prices: [40, 120] },
+  { id: 'purse', icon: '👛', name: 'Coin purse', about: 'Earn more notes after every song', prices: [30, 90] },
+] });
+const slack = () => .04 * Shop.level('wide');
 let song = null, notes = [], tune, began = 0, points = 0, combo = 0;
 const flashes = [0, 0, 0, 0];
 
@@ -83,9 +89,10 @@ function hud() {
 function hit(lane) {
   flashes[lane] = 1;
   if (!song) return;
-  const result = tap(notes, lane, clock() - began);
+  const result = tap(notes, lane, clock() - began, slack());
   if (!result) return;
   combo++;
+  if (combo % 10 === 0 && Shop.level('streak')) { Shop.earn(Shop.level('streak') * 2); say('🔥 Hot streak!'); }
   points += result === 'perfect' ? 100 : 60;
   say(result === 'perfect' ? 'Purr-fect!' : 'Nice!');
   const box = canvas.getBoundingClientRect(), unit = box.width / VIEW.w;
@@ -100,7 +107,8 @@ function finish() {
   best[key] = Math.max(best[key] || 0, stars);
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(best)); } catch {}
   confetti();
-  stop(`${'⭐'.repeat(stars)} You played ${value}% of ${song.name}! The band loved it.`);
+  const prize = Shop.earn((stars * 5 + value / 10) * (1 + .5 * Shop.level('purse')));
+  stop(`${'⭐'.repeat(stars)} You played ${value}% of ${song.name}! The band loved it. +${prize} 🎵`);
 }
 
 // ---- drawing ----
@@ -152,7 +160,7 @@ function frame(now) {
   flashes.forEach((f, i) => { flashes[i] = Math.max(0, f - dt * 5); });
   const time = song ? clock() - began : 0;
   if (song) {
-    if (sweep(notes, time)) { combo = 0; hud(); }
+    if (sweep(notes, time, slack())) { combo = 0; hud(); }
     // The band bops on every beat.
     const beat = 60 / song.bpm, on = time > LEAD_IN && (time - LEAD_IN) % beat < beat / 2;
     [...$('band').children].forEach((cat, i) => cat.classList.toggle('bop', !calm.matches && on === (i % 2 === 0)));

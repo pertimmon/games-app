@@ -156,7 +156,7 @@ const centre = ([col, row]) => ({ x: col * TILE + TILE / 2, y: row * TILE + TILE
 const newCat = spot => ({ x: spot[0] * TILE, y: (spot[1] + 1) * TILE - 8, w: 9, h: 8,
   vx: 0, vy: 0, ground: true, coyote: 0, buffer: 0, held: false, sprung: false, face: 1 });
 
-function newGame(number) {
+function newGame(number, gear = {}) {
   const level = LEVELS[number];
   const solid = level.blocks.map(([c, r, w]) => ({ x: c * TILE, y: r * TILE, w: w * TILE, h: (ROWS - r) * TILE }));
   let from = 0;
@@ -170,7 +170,8 @@ function newGame(number) {
     shelves: level.shelves.map(([c, r, w]) => ({ x: c * TILE, y: r * TILE, w: w * TILE, h: 3 })),
     fish: level.fish.map(f => Object.assign(centre(f), { got: false })),
     walkers: level.walkers.map(([c, r, a, b]) => ({ x: c * TILE, y: r * TILE + 1, from: a * TILE, to: b * TILE, way: -1, flat: false })),
-    cat: newCat([2, 9]), checkpoint: [2, 9], flagged: false, hearts: HEARTS, time: 0, phase: 'play',
+    cat: newCat([2, 9]), checkpoint: [2, 9], flagged: false, hearts: HEARTS + (gear.hearts || 0), maxHearts: HEARTS + (gear.hearts || 0),
+    jump: JUMP * (1 + (gear.boing || 0)), time: 0, phase: 'play',
   };
 }
 
@@ -197,7 +198,7 @@ function update(state, dt, keys) {
   cat.held = !!keys.jump;
   cat.coyote = cat.ground ? .1 : cat.coyote - dt;
   if (cat.buffer > 0 && cat.coyote > 0) {
-    cat.vy = -JUMP;
+    cat.vy = -(state.jump || JUMP);
     cat.buffer = cat.coyote = 0;
     cat.sprung = false;
     events.push('jump');

@@ -36,6 +36,31 @@
   check(payment(rich, 100, 0) === payment(newSave(), 100, 0) + 9 && payment(rich, 50, 0) === 7, 'tip jar');
   check(doneness(2, best.boil) === 'chewy', 'speedy stove');
 
+  check(customersFor(1) === 4 && customersFor(9, 2) === 9 && perks({ ...newSave(), upgrades: { sign: 2 } }).extra === 2, 'shiny sign');
+  check(payment({ ...newSave(), upgrades: { treats: 2 } }, 100, 2) === payment(newSave(), 100, 2) + 4, 'cat treats');
+  // ---- sushi ----
+  const nigiri = { ...order, sushi: 'salmon' };
+  const plate = newPlate();
+  check(!finished(plate) && judgeSushi(nigiri, plate).points === 0, 'empty plate');
+  ['rice', 'salmon'].forEach(p => addPart(plate, p));
+  check(!addPart(plate, 'rice') && !addPart(plate, 'pizza') && judgeSushi(nigiri, plate).points === 100, 'perfect nigiri');
+  const wrong = newPlate();
+  ['rice', 'tuna'].forEach(p => addPart(wrong, p));
+  check(judgeSushi(nigiri, wrong).points === 65 && judgeSushi(nigiri, wrong).notes.length === 2, 'wrong topping');
+  const roll = newPlate(), want = { ...order, sushi: 'california' };
+  SUSHI.california.parts.forEach(p => addPart(roll, p));
+  check(judgeSushi(want, roll).points === 70 && !slice(roll), 'a roll must be rolled first');
+  for (let i = 0; i < ROLL_TAPS; i++) rollUp(roll);
+  check(!addPart(roll, 'egg') && slice(roll) && judgeSushi(want, roll).points === 100, 'rolled and sliced');
+  check(!rollUp(newPlate()) && !rollUp({ items: ['nori'], rolled: 0, sliced: false }), 'cannot roll without rice');
+  check(mealPoints(100, 50) === 75 && starsFor(mealPoints(100, 100)) === 3, 'drink and sushi share the points');
+  check(menu(newSave()).sushi.join() === 'salmon,cucumber' && menu({ ...newSave(), owned: ['tuna'] }).sushi.includes('tuna'), 'sushi unlocks');
+  check(Object.values(SUSHI).every(s => s.parts.every(p => SUSHI_BITS[p]) && (s.kind === 'roll') === s.parts.includes('nori')), 'recipes make sense');
+  check(perks(newSave()).rice === RICE_SECONDS && perks({ ...newSave(), upgrades: { cooker: 2, mat: 2 } }).rice === 1.5 &&
+    perks({ ...newSave(), upgrades: { mat: 2 } }).rolls === 1, 'sushi upgrades');
+  for (let i = 0; i < 300; i++) check(menu(save).sushi.includes(makeOrder(save).sushi) && makeOrder(save).sushi.length > 0, 'ordered sushi is on the menu');
+  check(SHOP.filter(i => i.kind === 'sushi').every(i => SUSHI[i.id]), 'every sushi in the shop is a recipe');
+
   const stroll = newWanderer();
   let walked = false, sat = false, inside = true;
   for (let i = 0; i < 6000; i++) {

@@ -5,6 +5,13 @@ const BEST_KEY = 'cucumbercomets.best';
 const MODE_KEY = 'cucumbercomets.players';
 const FUR = [{ body: '#ffbe66', dark: '#f7a440' }, { body: '#ffffff', dark: '#c9c2e6' }];
 
+Shop.init({ key: 'comets', icon: '🐟', title: 'Fish shop', upgrades: [
+  { id: 'fast', icon: '⚡', name: 'Quick hacking', about: 'Hack hairballs more often', prices: [30, 80, 170] },
+  { id: 'big', icon: '🎈', name: 'Fluffy hairballs', about: 'Bigger hairballs hit more easily', prices: [35, 100] },
+  { id: 'heart', icon: '💖', name: 'Extra heart', about: 'Start with another heart', prices: [60, 160] },
+] });
+const gear = () => ({ gap: .4 - .06 * Shop.level('fast'), reach: Shop.level('big') * 1.3, hearts: Shop.level('heart') });
+
 let game, running, last = null;
 const fingers = new Map();    // pointer id -> { cat, x }
 const keys = new Set();
@@ -16,7 +23,7 @@ try { players = Number(localStorage.getItem(MODE_KEY)) === 2 ? 2 : 1; } catch {}
 const bestKey = () => (players === 2 ? `${BEST_KEY}.team` : BEST_KEY);
 
 function reset() {
-  game = newGame(players);
+  game = newGame(players, gear());
   best = 0;
   try { best = Number(localStorage.getItem(bestKey())) || 0; } catch {}
   fingers.clear();
@@ -33,7 +40,7 @@ function reset() {
 function hud() {
   $('score').textContent = `⭐ ${game.score}`;
   $('wave').textContent = `Wave ${game.wave}`;
-  $('hearts').textContent = '💖'.repeat(game.hearts) + '🖤'.repeat(HEARTS - game.hearts);
+  $('hearts').textContent = '💖'.repeat(game.hearts) + '🖤'.repeat(game.maxHearts - game.hearts);
   $('best').textContent = `Best: ${best}`;
 }
 
@@ -58,13 +65,14 @@ function react(events) {
     else if (e === 'throw') sound('whoosh');
     else if (e === 'ouch') { sound('hurt'); $('message').textContent = 'Splash! Watch out!'; }
     else if (e === 'treat') { sound('chime'); $('message').textContent = 'Fishy treat! Triple hairballs for 10 hacks!'; }
-    else if (e === 'wave') { $('message').textContent = `Purr-fect! Here comes wave ${game.wave}.`; confetti(50); }
+    else if (e === 'wave') { $('message').textContent = `Purr-fect! Here comes wave ${game.wave}.`; confetti(50); Shop.earn(4 + game.wave); }
   }
   if (game.score > best) {
     best = game.score;
     try { localStorage.setItem(bestKey(), best); } catch {}
   }
   if (game.over) {
+    Shop.earn(game.score / 25);
     sound('lose');
     running = false;
     $('play').textContent = 'Play again';
