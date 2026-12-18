@@ -1,33 +1,29 @@
-// Pure coffee rules: no DOM. A drink is a long list of steps; some steps need several taps.
+// Pure coffee rules: no DOM. A drink is a few short steps. Tap steps need several taps;
+// pour steps are played by holding the button and letting go inside the green zone.
 const STEPS = {
-  fill:    ['🚰', 'Fill kettle', 1],   boil:   ['🔥', 'Boil water', 1],    beans:  ['🫘', 'Scoop beans', 3],
-  grind:   ['⚙️', 'Grind beans', 6],   filter: ['📄', 'Fold filter', 1],   rinse:  ['💧', 'Rinse filter', 1],
-  mug:     ['🏺', 'Warm the mug', 1],  grounds:['☕', 'Add grounds', 1],    bloom:  ['🌊', 'Bloom pour', 1],
-  pour:    ['🫖', 'Slow pour', 4],     wait:   ['⏳', 'Wait a bit', 1],     toss:   ['🗑️', 'Toss filter', 1],
-  milk:    ['🥛', 'Pour milk', 1],     heat:   ['♨️', 'Heat milk', 1],      froth:  ['🌀', 'Froth milk', 5],
-  mix:     ['🥄', 'Add milk to mug', 1], art:  ['🎨', 'Latte art', 1],      fish:   ['🐟', 'Fish sprinkles', 2],
-  sugar:   ['🍬', 'Add sugar', 1],     ice:    ['🧊', 'Add ice', 3],        stir:   ['🌪️', 'Stir', 3],
-  paw:     ['🐾', 'Paw stamp', 1],     serve:  ['🛎️', 'Serve!', 1],
+  grind: ['⚙️', 'Grind beans', 'tap', 6],  brew:  ['🫖', 'Pour hot water', 'pour', 0],
+  sugar: ['🍬', 'Add sugar', 'tap', 2],    milk:  ['🥛', 'Pour milk', 'pour', 0],
+  froth: ['🌀', 'Froth', 'tap', 5],        ice:   ['🧊', 'Add ice', 'tap', 3],
+  fish:  ['🐟', 'Fish sprinkles', 'tap', 2], paw: ['🐾', 'Paw stamp', 'tap', 1],
+  serve: ['🛎️', 'Serve!', 'tap', 1],
 };
 
 const DRINKS = ['Black coffee', 'Sweet coffee', 'Latte', 'Fishy latte', 'Iced latte', 'Fancy iced fishy latte'];
 
-// Every drink starts with the same long brew. Higher levels add more.
-const BREW = ['fill', 'boil', 'beans', 'grind', 'filter', 'rinse', 'mug', 'grounds', 'bloom', 'pour', 'wait', 'toss'];
-
 function recipeFor(level) {
   const kind = Math.min(DRINKS.length - 1, Math.floor((level - 1) / 2));
-  const steps = BREW.slice();
-  if (kind === 1) steps.push('sugar', 'stir');
-  if (kind >= 2) steps.push('milk', 'heat', 'froth', 'mix', 'art');
+  const steps = ['grind', 'brew'];
+  if (kind === 1) steps.push('sugar');
+  if (kind === 2 || kind === 3) steps.push('milk', 'froth');
+  if (kind >= 4) steps.push('milk', 'ice');
   if (kind === 3 || kind === 5) steps.push('fish');
-  if (kind >= 4) steps.push('ice', 'stir');
   if (level >= 12) steps.push('paw');
   steps.push('serve');
   return { name: DRINKS[kind], steps };
 }
 
-const tapsNeeded = id => STEPS[id][2];
+const isPour = id => STEPS[id][2] === 'pour';
+const tapsNeeded = id => isPour(id) ? 1 : STEPS[id][3];
 const totalTaps = steps => steps.reduce((n, id) => n + tapsNeeded(id), 0);
 const starsFor = mistakes => mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1;
 
@@ -37,3 +33,11 @@ function tap(steps, pos, id) {
   const taps = pos.taps + 1;
   return taps >= tapsNeeded(id) ? { step: pos.step + 1, taps: 0 } : { step: pos.step, taps };
 }
+
+// The green zone for a pour, in percent of the mug. `roll` is 0..1. Zones shrink as levels rise.
+function pourZone(level, roll, extra) {
+  const width = Math.max(12, 30 - level * 1.5) + (extra || 0) * 5;
+  const from = 45 + roll * (92 - width - 45);
+  return { from, to: from + width };
+}
+const pourHit = (fill, zone) => fill >= zone.from && fill <= zone.to;
