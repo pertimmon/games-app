@@ -4,10 +4,12 @@ let save = { level: 1, stars: 0 };
 try { save = JSON.parse(localStorage.getItem(SAVE_KEY)) || save; } catch {}
 Shop.init({ key: 'catcoffee', icon: '☕', title: 'Coffee shop', upgrades: [
   { id: 'patience', icon: '🧘', name: 'Calm cats', about: 'Cats forgive one more mistake', prices: [30, 90, 180] },
+  { id: 'steady', icon: '🎯', name: 'Wide zone', about: 'The green pouring zone is bigger', prices: [30, 90, 180] },
   { id: 'tips', icon: '💝', name: 'Tip jar', about: 'Earn more coins for every coffee', prices: [35, 100] },
 ] });
 const CATS = ['😺', '😸', '😻', '😼', '🙀', '😽', '🐱'];
-let recipe, pos, mistakes, lives, over, cat;
+const POUR_SPEED = 48; // percent of the mug per second
+let recipe, pos, mistakes, lives, over, cat, zone, pouring = null, fill = 0, raf = 0, lastTime = 0;
 const say = text => { $('message').textContent = text; };
 
 function start() {
@@ -17,51 +19,70 @@ function start() {
   lives = 3 + Shop.level('patience');
   over = false;
   cat = CATS[(save.level - 1) % CATS.length];
+  pouring = null;
+  fill = 0;
   $('next').hidden = true;
   $('pad').hidden = false;
   say('');
-  // The pad lists every step in the same order, so the buttons stay put between drinks.
-  $('pad').innerHTML = Object.keys(STEPS).map(id =>
+  // Only the buttons for this drink, in a fixed order, so you must pick the right one.
+  $('pad').innerHTML = Object.keys(STEPS).filter(id => recipe.steps.includes(id)).map(id =>
     `<button data-id="${id}"><span>${STEPS[id][0]}</span>${STEPS[id][1]}</button>`).join('');
+  newStep();
   draw();
+}
+
+// Each pour step gets a fresh mug and a fresh green zone.
+function newStep() {
+  fill = 0;
+  const id = recipe.steps[pos.step];
+  if (id && isPour(id)) zone = pourZone(save.level, Math.random(), Shop.level('steady'));
+  else zone = null;
+  drawMug();
+}
+
+function drawMug() {
+  const id = recipe.steps[pos.step];
+  const z = document.querySelector('#mug .zone'), liquid = document.querySelector('#mug .liquid');
+  z.style.display = zone ? 'block' : 'none';
+  if (zone) { z.style.bottom = zone.from + '%'; z.style.height = (zone.to - zone.from) + '%'; }
+  liquid.style.height = fill + '%';
+  liquid.className = 'liquid' + (id === 'milk' ? ' milk' : '');
+  $('mug').classList.toggle('pouring', !!pouring);
+  $('hint').textContent = over ? '' : zone ? '👆 HOLD the button, let go in the green zone!' :
+    id === 'serve' ? '' : `Tap ${STEPS[id][1].toLowerCase()}!`;
 }
 
 function draw() {
   $('level').textContent = `Order ${save.level}`;
   $('stars').textContent = `⭐ ${save.stars}`;
   $('cat').textContent = over && lives <= 0 ? '😾' : cat;
-  $('ask').textContent = `${recipe.name} (${recipe.steps.length} steps!)`;
+  $('ask').textContent = `${recipe.name} (${recipe.steps.length} steps)`;
   $('hearts').textContent = '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, 3 + Shop.level('patience') - lives));
   $('recipe').innerHTML = recipe.steps.map((id, i) => {
-    const more = i === pos.step && tapsNeeded(id) > 1 ? ` (${pos.taps}/${tapsNeeded(id)})` : '';
-    return `<li class="${i < pos.step ? 'done' : i === pos.step ? 'now' : ''}">${i + 1}. ${STEPS[id][0]} ${STEPS[id][1]}${more}</li>`;
+    const more = i === pos.step && !isPour(id) && tapsNeeded(id) > 1 ? ` ${pos.taps}/${tapsNeeded(id)}` : '';
+    return `<li class="${i < pos.step ? 'done' : i === pos.step ? 'now' : ''}">${STEPS[id][0]} ${STEPS[id][1]}${more}</li>`;
   }).join('');
-  const now = $('recipe').querySelector('.now');
-  if (now) now.scrollIntoView({ block: 'nearest' });
-  const done = recipe.steps.slice(0, pos.step).reduce((n, id) => n + tapsNeeded(id), 0) + pos.taps;
-  $('cup').firstChild.style.width = `${done / totalTaps(recipe.steps) * 100}%`;
+  drawMug();
 }
 
-function press(id, button) {
-  if (over) return;
-  const next = tap(recipe.steps, pos, id);
-  if (!next) {
-    mistakes++;
-    lives--;
-    sound('hurt');
-    button.classList.add('wrong');
-    setTimeout(() => button.classList.remove('wrong'), 300);
-    if (lives <= 0) {
-      over = true;
-      say('The cat stomped off! Try that order again.');
-      $('next').textContent = '↻ Try again';
-      $('next').hidden = false;
-      $('pad').hidden = true;
-    } else say(`Hiss! That is not the next step. ${lives} ${lives === 1 ? 'life' : 'lives'} left.`);
-    draw();
-    return;
-  }
+function mistake(button, text) {
+  mistakes++;
+  lives--;
+  sound('hurt');
+  if (button) { button.classList.add('wrong'); setTimeout(() => button.classList.remove('wrong'), 300); }
+  if (lives <= 0) {
+    over = true;
+    say('The cat stomped off! Try that order again.');
+    $('next').textContent = '↻ Try again';
+    $('next').hidden = false;
+    $('pad').hidden = true;
+  } else say(`${text} ${lives} ${lives === 1 ? 'life' : 'lives'} left.`);
+  draw();
+}
+
+function advance(next) {
   sound(next.step > pos.step ? 'pop' : 'tap');
+  const stepped = next.step > pos.step;
   pos = next;
   if (pos.step === recipe.steps.length) {
     over = true;
@@ -75,13 +96,47 @@ function press(id, button) {
     $('next').textContent = 'Next cat ➜';
     $('next').hidden = false;
     $('pad').hidden = true;
-  }
+  } else if (stepped) { say(''); newStep(); }
   draw();
 }
 
-$('pad').addEventListener('click', e => {
+function frame(time) {
+  if (!pouring) return;
+  fill = Math.min(100, fill + (time - lastTime) / 1000 * POUR_SPEED);
+  lastTime = time;
+  if (fill >= 100) { release(); return; }
+  drawMug();
+  raf = requestAnimationFrame(frame);
+}
+
+function release() {
+  if (!pouring) return;
+  const button = pouring;
+  pouring = null;
+  cancelAnimationFrame(raf);
+  if (fill < 3) { fill = 0; drawMug(); return; }          // a tiny tap is not a pour
+  if (pourHit(fill, zone)) { advance(tap(recipe.steps, pos, recipe.steps[pos.step])); return; }
+  const text = fill < zone.from ? 'Too little!' : 'Too much! It spilled.';
+  fill = 0;
+  mistake(button, text);
+}
+
+$('pad').addEventListener('pointerdown', e => {
   const button = e.target.closest('button');
-  if (button) press(button.dataset.id, button);
+  if (!button || over) return;
+  e.preventDefault();
+  const id = button.dataset.id;
+  if (id !== recipe.steps[pos.step]) { mistake(button, 'Hiss! That is not the next step.'); return; }
+  if (isPour(id)) {
+    pouring = button;
+    fill = 0;
+    lastTime = performance.now();
+    raf = requestAnimationFrame(frame);
+    drawMug();
+  } else advance(tap(recipe.steps, pos, id));
 });
+document.addEventListener('pointerup', release);
+document.addEventListener('pointercancel', release);
+$('pad').addEventListener('contextmenu', e => e.preventDefault());
 $('next').addEventListener('click', e => { e.target.blur(); start(); });
 start();
