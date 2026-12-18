@@ -69,6 +69,9 @@ const UPGRADES = {
   sign: { icon: '🏮', name: 'Shiny sign', about: 'More customers every day', prices: [60, 150] },
   treats: { icon: '🐟', name: 'Cat treats', about: 'Petting a cat makes a bigger tip', prices: [50, 120] },
   tips: { icon: '💝', name: 'Tip jar', about: 'Bigger tips for good drinks', prices: [60, 130, 250] },
+  cups: { icon: '🥂', name: 'Fancy cups', about: 'Every customer pays more', prices: [70, 160, 280] },
+  straws: { icon: '✨', name: 'Golden straws', about: 'Purr-fect meals pay extra', prices: [90, 200] },
+  piggy: { icon: '🐷', name: 'Piggy bank', about: 'Bonus coins at the end of each day', prices: [80, 180, 300] },
 };
 const upgradeLevel = (save, id) => (save.upgrades && save.upgrades[id]) || 0;
 
@@ -85,6 +88,9 @@ const perks = save => ({
   petTip: 2 + upgradeLevel(save, 'treats'),
   autoSugar: upgradeLevel(save, 'syrup') > 0,
   tip: upgradeLevel(save, 'tips') * 3,
+  cup: upgradeLevel(save, 'cups') * 2,
+  perfect: upgradeLevel(save, 'straws') * 4,
+  dayBonus: upgradeLevel(save, 'piggy') * 10,
 });
 
 function buyUpgrade(save, id) {
@@ -261,7 +267,7 @@ const starsFor = points => (points >= 95 ? 3 : points >= 70 ? 2 : 1);
 
 // `pets` is how many cats were petted while this customer was here.
 function payment(save, points, pets) {
-  const price = 4 + starsFor(points) * 3;
+  const price = 4 + starsFor(points) * 3 + perks(save).cup + (starsFor(points) === 3 ? perks(save).perfect : 0);
   // Every decoration on show adds a coin, up to eight.
   const decor = DECOR.filter(i => has(save, i.id) && !save.hidden.includes(i.id)).length;
   const tip = points >= 70 ? 4 + Math.min(decor, 8) + pets * perks(save).petTip + perks(save).tip : 0;

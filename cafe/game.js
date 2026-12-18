@@ -524,6 +524,11 @@ function endDay() {
   const average = Math.round(day.stars / day.served);
   $('report').textContent =
     `You served ${day.served} customers, earned ${day.earned} coins and averaged ${'⭐'.repeat(average)}`;
+  const bonus = perks(save).dayBonus;
+  if (bonus) {
+    save.coins += bonus;
+    $('report').textContent += ` 🐷 Piggy bank bonus: +${bonus} coins!`;
+  }
   save.day++;
   persist();
   renderShop();

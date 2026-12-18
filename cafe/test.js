@@ -33,8 +33,13 @@
   });
   const best = perks(rich);
   check(best.scoops === 8 && best.boil === 2 && best.knead === 2 && best.roll === 2 && best.shakes === 1 && best.autoSugar, 'best equipment');
-  check(payment(rich, 100, 0) === payment(newSave(), 100, 0) + 9 && payment(rich, 50, 0) === 7, 'tip jar');
+  const jar = { ...newSave(), upgrades: { tips: 3 } };
+  check(payment(jar, 100, 0) === payment(newSave(), 100, 0) + 9 && payment(jar, 50, 0) === 7, 'tip jar');
   check(doneness(2, best.boil) === 'chewy', 'speedy stove');
+
+  const cups = { ...newSave(), upgrades: { cups: 3 } }, straws = { ...newSave(), upgrades: { straws: 2 } };
+  check(payment(cups, 50, 0) === 13 && payment(straws, 50, 0) === 7 && payment(straws, 100, 0) === payment(newSave(), 100, 0) + 8, 'fancy cups and golden straws');
+  check(perks(newSave()).dayBonus === 0 && perks({ ...newSave(), upgrades: { piggy: 3 } }).dayBonus === 30, 'piggy bank');
 
   check(customersFor(1) === 4 && customersFor(9, 2) === 9 && perks({ ...newSave(), upgrades: { sign: 2 } }).extra === 2, 'shiny sign');
   check(payment({ ...newSave(), upgrades: { treats: 2 } }, 100, 2) === payment(newSave(), 100, 2) + 4, 'cat treats');
