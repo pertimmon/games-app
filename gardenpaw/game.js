@@ -29,6 +29,26 @@ const RIPE = {
     box(46, 26, 8, 10, '#5a8a3a', 2) + stroke('M54 30 Q64 22 62 34', '#3f9a4a', 2.5) + happy(50, 52),
   rose: () => stroke('M50 78 V50', '#3f9a4a', 4) + leafPair(66) +
     flower(50, 38, 7, 11, ['#ff5d73', '#ffa24d', '#ffd93d', '#6fe08a', '#5ab4ff', '#a77bff', '#ff6bcb'], '#fff') + happy(50, 38),
+  mushroom: () => box(43, 50, 14, 26, '#fff3e0', 4) + path('M22 54 Q50 14 78 54Z', '#ff5d73') +
+    [[38, 40], [56, 34], [64, 46]].map(([x, y]) => oval(x, y, 4, 3.5, '#ffffff', 'stroke="none"')).join('') + happy(50, 64),
+  clover: () => stroke('M50 78 V58', '#3f9a4a', 4) + [[38, 50], [62, 50], [50, 36], [50, 62]].map(([x, y]) => oval(x, y, 13, 13, '#4cc468')).join('') + happy(50, 50),
+  carrot: () => path('M32 42 Q50 92 68 42 Q50 34 32 42Z', '#ff8a1f') + stroke('M50 40 V22', '#3f9a4a', 4) +
+    oval(40, 26, 5, 10, '#4cc468', 'transform="rotate(-20 40 26)"') + oval(60, 26, 5, 10, '#4cc468', 'transform="rotate(20 60 26)"') + happy(50, 50),
+  lavender: () => stroke('M50 78 V30', '#3f9a4a', 4) + leafPair(66) +
+    [22, 30, 38, 46].map(y => oval(43, y, 5, 4, '#a77bff') + oval(57, y, 5, 4, '#a77bff')).join('') + oval(50, 16, 5, 5, '#a77bff') + happy(50, 34),
+  blueberry: () => [[36, 58], [64, 58], [50, 42]].map(([x, y]) => oval(x, y, 15, 15, '#5a7bff') + star(x, y - 11, 4, '#3a4fb0')).join('') + happy(50, 52),
+  tomato: () => oval(50, 56, 27, 22, '#ff4d4d') + path('M36 38 L50 30 L64 38 L50 44Z', '#3f9a4a') + stroke('M50 34 V24', '#3f9a4a', 3) + happy(50, 58),
+  cactus: () => box(37, 26, 26, 50, '#4cb86a', 12) + box(18, 40, 12, 24, '#4cb86a', 6) + box(70, 34, 12, 24, '#4cb86a', 6) +
+    box(18, 52, 30, 10, '#4cb86a', 5) + oval(50, 24, 6, 5, '#ff6bb5') + happy(50, 50),
+  watermelon: () => path('M18 44 Q50 100 82 44Z', '#ff5d73') + stroke('M18 44 Q50 100 82 44', '#2f9e55', 6) +
+    [[40, 56], [60, 56], [50, 68]].map(([x, y]) => oval(x, y, 2, 3, '#2b1a45', 'stroke="none"')).join('') + happy(50, 50),
+  moonflower: () => stroke('M50 78 V48', '#3f9a4a', 4) + leafPair(66) + flower(50, 36, 8, 12, '#e6e0ff', '#ffe58a') + happy(50, 36) + star(24, 28, 6, '#c9b8ff'),
+  blossom: () => stroke('M18 76 Q46 66 78 28', '#8a5530', 5) + flower(34, 58, 5, 10, '#ffc0d9', '#ff6b9d') +
+    flower(62, 40, 5, 10, '#ffc0d9', '#ff6b9d') + flower(76, 22, 5, 7, '#ffc0d9', '#ff6b9d') + happy(34, 58),
+  crystal: () => stroke('M50 78 V46', '#3f9a4a', 4) + leafPair(66) + path('M34 24 Q50 56 66 24 L58 34 L50 20 L42 34Z', '#6fe0ff') +
+    oval(50, 38, 15, 12, '#6fe0ff') + path('M44 30 L50 24 L50 46Z', '#d8f8ff', 'stroke="none" opacity=".8"') + happy(50, 40) + star(78, 40, 6, '#d8f8ff'),
+  cloud: () => [[34, 52, 16], [50, 42, 19], [66, 52, 16]].map(([x, y, r]) => oval(x, y, r, r - 2, '#ffffff')).join('') + oval(50, 56, 30, 12, '#ffffff') +
+    happy(50, 52) + star(20, 26, 6, '#ffd93d') + star(80, 30, 5, '#ff6bcb') + star(70, 74, 5, '#a77bff'),
 };
 
 function plantArt(id, stage) {
