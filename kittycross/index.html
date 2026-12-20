@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kitty Crossing — get across the road and the river</title>
+  <link rel="stylesheet" href="../nonogram/style.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <a class="home" href="../index.html">← All games</a>
+    <h1>✨ Kitty Crossing ✨</h1>
+    <div class="status"><span id="hearts"></span><span id="score"></span><span id="best"></span><span id="fish"></span></div>
+    <div id="stage">
+      <canvas id="world" width="720" height="880" aria-label="A road, an island and a river to cross"></canvas>
+      <div id="cover"><h2 id="headline">Ready to cross?</h2><p id="sub"></p><button id="go">Let's go!</button></div>
+    </div>
+    <div id="dpad" aria-label="Move the kitten">
+      <button id="up" aria-label="Forward">▲</button>
+      <div><button id="left" aria-label="Left">◀</button><button id="down" aria-label="Back">▼</button><button id="right" aria-label="Right">▶</button></div>
+    </div>
+    <div id="buddy" aria-hidden="true">🐱</div>
+    <p id="message" role="status"></p>
+    <div id="cats" aria-label="Choose your cat"></div>
+    <p class="help">
+      Swipe (or tap the arrows, or use the arrow keys or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>) to hop. Tap the screen to hop forward.
+      Dodge the cars, then ride the logs across the river. Collect the fish on the island!
+    </p>
+  </main>
+
+  <script src="../compat.js"></script>
+  <script src="../nonogram/fx.js"></script>
+  <script src="../sfx.js"></script>
+  <script src="../shop.js"></script>
+  <script src="logic.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

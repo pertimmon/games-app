@@ -1,0 +1,29 @@
+#board-wrap { margin-top: 12px; }
+#board {
+  display: grid;
+  grid-template-columns: repeat(3, var(--size)) 8px repeat(3, var(--size));
+  grid-template-rows: repeat(2, var(--size)) 8px repeat(2, var(--size)) 8px repeat(2, var(--size));
+  gap: 3px;
+  width: max-content;
+  margin: 0 auto;
+  --size: max(40px, min(76px, calc((100vw - 100px) / 6)));
+  user-select: none;
+  -webkit-user-select: none;
+}
+#board button {
+  padding: 0;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  font-size: calc(var(--size) * .62);
+  line-height: 1;
+  background: var(--cell);
+  box-shadow: none;
+}
+#board button.given { background: #3d2d85; border-color: var(--heavy); }
+#board button.same { background: var(--hover); }
+#board button.picked { outline: 3px solid var(--accent); outline-offset: 1px; }
+#board button.clash { background: #7a1f4f; border-color: #ff4d6d; }
+#board.solved button { border-color: transparent; background: var(--hover); }
+
+#pad button { font-size: 30px; width: 58px; height: 58px; padding: 0; }
+#pad button.done { opacity: .35; }

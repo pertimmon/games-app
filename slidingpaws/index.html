@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sliding Paws — slide the tiles to rebuild the cat</title>
+  <link rel="stylesheet" href="../nonogram/style.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <a class="home" href="../index.html">← All games</a>
+    <h1>✨ Sliding Paws ✨</h1>
+
+    <div class="bar" id="levels">
+      <button data-n="3">Easy 3×3</button>
+      <button data-n="4">Medium 4×4</button>
+      <button data-n="5">Hard 5×5</button>
+    </div>
+
+    <div class="status">
+      <span id="moves"></span>
+      <span id="best"></span>
+      <span id="timer"></span>
+    </div>
+
+    <div id="frame"><div id="puzzle" role="group" aria-label="Sliding puzzle"></div><div id="peek" hidden></div></div>
+
+    <div id="buddy" aria-hidden="true">🐱</div>
+    <p id="message" role="status"></p>
+
+    <div class="bar" id="pics" aria-label="Choose a picture"></div>
+    <div class="bar">
+      <button id="look">👀 Peek</button>
+      <button id="undo">↩ Undo</button>
+      <button id="restart">New game</button>
+    </div>
+
+    <p class="help">
+      Slide the tiles into the empty gap to put the picture back together.
+      Tap any tile in the same row or column as the gap and the whole line slides.
+      Keyboard: arrows slide a tile into the gap.
+    </p>
+  </main>
+
+  <script src="../compat.js"></script>
+  <script src="../nonogram/fx.js"></script>
+  <script src="../sfx.js"></script>
+  <script src="../shop.js"></script>
+  <script src="../cafe/art.js"></script>
+  <script src="logic.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

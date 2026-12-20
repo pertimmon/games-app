@@ -1,11 +1,23 @@
 // Pure garden rules: no DOM. Days only pass when you press "Next day", so there is never a rush.
 const PLANTS = {
   daisy: { name: 'Daisy', cost: 4, days: 2, worth: 10 },
+  mushroom: { name: 'Mushroom', cost: 5, days: 2, worth: 12 },
+  clover: { name: 'Lucky clover', cost: 6, days: 2, worth: 14 },
   strawberry: { name: 'Strawberry', cost: 8, days: 3, worth: 22 },
   tulip: { name: 'Tulip', cost: 10, days: 3, worth: 27 },
+  carrot: { name: 'Carrot', cost: 12, days: 3, worth: 31 },
   sunflower: { name: 'Sunflower', cost: 14, days: 4, worth: 42 },
+  lavender: { name: 'Lavender', cost: 16, days: 4, worth: 48 },
+  blueberry: { name: 'Blueberry', cost: 18, days: 4, worth: 52 },
   pumpkin: { name: 'Pumpkin', cost: 22, days: 5, worth: 70 },
+  tomato: { name: 'Tomato', cost: 26, days: 5, worth: 80 },
+  cactus: { name: 'Cuddly cactus', cost: 30, days: 5, worth: 90 },
+  watermelon: { name: 'Watermelon', cost: 34, days: 6, worth: 125 },
   rose: { name: 'Rainbow rose', cost: 40, days: 6, worth: 150 },
+  moonflower: { name: 'Moonflower', cost: 55, days: 6, worth: 190 },
+  blossom: { name: 'Cherry blossom', cost: 70, days: 7, worth: 260 },
+  crystal: { name: 'Crystal tulip', cost: 90, days: 7, worth: 360 },
+  cloud: { name: 'Dream cloud', cost: 120, days: 8, worth: 520 },
 };
 const UPGRADES = {
   sprinkler: { icon: '🚿', name: 'Sprinkler', about: 'Waters every plant for you', prices: [70] },

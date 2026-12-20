@@ -68,7 +68,16 @@ button, select {
   cursor: pointer;
   transition: transform .12s, box-shadow .12s;
 }
-button:not(:disabled):hover { transform: translateY(-2px) scale(1.05); box-shadow: 0 0 14px #ff6bcb; }
+/* Hover effects only for a real mouse; on an iPad they would stay stuck after a tap. */
+@media (hover: hover) {
+  button:not(:disabled):hover { transform: translateY(-2px) scale(1.05); box-shadow: 0 0 14px #ff6bcb; }
+}
+/* iPad: no double-tap zoom or tap delay on buttons, no grey flash, no long-press menu. */
+button, select, a, .card, canvas {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+button { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #2b1a55; }
 button:disabled { opacity: .45; cursor: default; }
 

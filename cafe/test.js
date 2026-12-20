@@ -11,7 +11,6 @@
   const plain = { ...order, pearls: 'none' };
   check(judge(plain, { ...perfect, pearls: null }).points === 100, 'no pearls wanted');
   check(judge(plain, perfect).points === 80, 'unwanted pearls');
-  check(doneness(3) === 'crunchy' && doneness(10) === 'chewy' && doneness(9999) === 'chewy', 'boiling');
 
   const save = newSave();
   check(payment(save, 100, 0) === 17 && payment(save, 100, 1) === 19 && payment(save, 50, 1) === 7, 'payment');
@@ -25,16 +24,16 @@
   }
 
   const rich = { ...newSave(), coins: 5000 };
-  check(perks(newSave()).scoops === 3 && perks(newSave()).shakes === 5, 'starting equipment');
-  check(!buyUpgrade(newSave(), 'pot'), 'cannot buy without coins');
+  check(!buyUpgrade(newSave(), 'tips'), 'cannot buy without coins');
   Object.keys(UPGRADES).forEach(id => {
     while (buyUpgrade(rich, id)) {}
     check(upgradeLevel(rich, id) === UPGRADES[id].prices.length, id + ' stops at the top step');
   });
-  const best = perks(rich);
-  check(best.scoops === 8 && best.boil === 2 && best.knead === 2 && best.roll === 2 && best.shakes === 1 && best.autoSugar, 'best equipment');
-  check(payment(rich, 100, 0) === payment(newSave(), 100, 0) + 9 && payment(rich, 50, 0) === 7, 'tip jar');
-  check(doneness(2, best.boil) === 'chewy', 'speedy stove');
+  const jar = { ...newSave(), upgrades: { tips: 3 } };
+  check(payment(jar, 100, 0) === payment(newSave(), 100, 0) + 9 && payment(jar, 50, 0) === 7, 'tip jar');
+  const cups = { ...newSave(), upgrades: { cups: 3 } }, straws = { ...newSave(), upgrades: { straws: 2 } };
+  check(payment(cups, 50, 0) === 13 && payment(straws, 50, 0) === 7 && payment(straws, 100, 0) === payment(newSave(), 100, 0) + 8, 'fancy cups and golden straws');
+  check(perks(newSave()).dayBonus === 0 && perks({ ...newSave(), upgrades: { piggy: 3 } }).dayBonus === 30, 'piggy bank');
 
   check(customersFor(1) === 4 && customersFor(9, 2) === 9 && perks({ ...newSave(), upgrades: { sign: 2 } }).extra === 2, 'shiny sign');
   check(payment({ ...newSave(), upgrades: { treats: 2 } }, 100, 2) === payment(newSave(), 100, 2) + 4, 'cat treats');
@@ -56,8 +55,9 @@
   check(mealPoints(100, 50) === 75 && starsFor(mealPoints(100, 100)) === 3, 'drink and sushi share the points');
   check(menu(newSave()).sushi.join() === 'salmon,cucumber' && menu({ ...newSave(), owned: ['tuna'] }).sushi.includes('tuna'), 'sushi unlocks');
   check(Object.values(SUSHI).every(s => s.parts.every(p => SUSHI_BITS[p]) && (s.kind === 'roll') === s.parts.includes('nori')), 'recipes make sense');
-  check(perks(newSave()).rice === RICE_SECONDS && perks({ ...newSave(), upgrades: { cooker: 2, mat: 2 } }).rice === 1.5 &&
-    perks({ ...newSave(), upgrades: { mat: 2 } }).rolls === 1, 'sushi upgrades');
+  // One tap makes every sushi, finished and perfect.
+  Object.keys(SUSHI).forEach(id =>
+    check(judgeSushi({ ...order, sushi: id }, makeSushi(id)).points === 100, id + ' is made in one tap'));
   for (let i = 0; i < 300; i++) check(menu(save).sushi.includes(makeOrder(save).sushi) && makeOrder(save).sushi.length > 0, 'ordered sushi is on the menu');
   check(SHOP.filter(i => i.kind === 'sushi').every(i => SUSHI[i.id]), 'every sushi in the shop is a recipe');
 
