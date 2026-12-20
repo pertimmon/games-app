@@ -10,7 +10,9 @@
       border: 3px solid var(--heavy); border-radius: 16px; touch-action: none; }
     .status { font-size: 20px; flex-wrap: wrap; overflow-wrap: anywhere; }
     #mode { font: inherit; }
-    #pace { width: 200px; vertical-align: middle; accent-color: var(--accent); }
+    #pace { width: min(260px, 60vw); height: 36px; vertical-align: middle; accent-color: var(--accent); touch-action: manipulation; }
+    #slower, #faster { min-width: 64px; min-height: 44px; }
+    #pace-label { min-width: 9em; }
     #names input { width: 16em; max-width: 80vw; font: inherit; color: inherit; background: var(--cell); border: 2px solid var(--line); border-radius: 999px; padding: 4px 12px; }
     #arena { position: relative; width: fit-content; margin: 0 auto; }
     #banner { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 80%; padding: 10px;
@@ -37,7 +39,10 @@
       <label id="right-name">Right player <input id="name1" maxlength="30" value="Snowy" autocomplete="off"></label>
     </div>
     <div class="bar">
-      <label>Yarn speed <input id="pace" type="range" min="0.6" max="3" step="0.2" value="1"></label>
+      <span>Yarn speed</span>
+      <button id="slower" aria-label="Slower yarn">🐢 −</button>
+      <input id="pace" type="range" min="0.4" max="4" step="0.2" value="1" aria-label="Yarn speed">
+      <button id="faster" aria-label="Faster yarn">+ 🐇</button>
       <output id="pace-label" for="pace"></output>
     </div>
     <div class="status"><span id="score0"></span><span id="score1"></span></div>
@@ -55,7 +60,7 @@
       <button id="restart">↻ Restart</button>
     </div>
     <p class="help">
-      Don't let the yarn get past your paw. First to 3 wins!<br>
+      Don't let the yarn get past your paw. First to 3 wins!<br>A serve only counts once a paw has touched the yarn. If nobody does, it is served again.<br>
       <span id="keys"></span> <kbd>Space</kbd> pauses.
     </p>
   </main>

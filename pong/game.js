@@ -31,8 +31,8 @@ try { $('pace').value = localStorage.getItem(PACE_KEY) || 1; } catch {}
 let pace = 1;
 function setPace() {
   pace = Number($('pace').value);
-  const word = pace < 1 ? 'Sleepy' : pace < 1.4 ? 'Normal' : pace < 2 ? 'Fast' : pace < 2.6 ? 'Super fast' : 'Zoomies!';
-  $('pace-label').textContent = word;
+  const word = pace < .8 ? 'Sleepy' : pace < 1.4 ? 'Normal' : pace < 2 ? 'Fast' : pace < 3 ? 'Super fast' : 'Zoomies!';
+  $('pace-label').textContent = `${word} (${pace.toFixed(1)}×)`;
   try { localStorage.setItem(PACE_KEY, pace); } catch {}
 }
 
@@ -178,6 +178,14 @@ function frame(time) {
       const event = update(match, dt, moves(dt), Math.random, pace);
       spin += dt * 6 * pace;
       if (event === 'hit') sound('bounce');
+      if (event === 'let') {
+        // Nobody touched the serve, so it doesn't count: the yarn comes again.
+        wait = 1.2;
+        sound('thud');
+        $('message').textContent = "Nobody touched the serve, so it doesn't count. Here it comes again!";
+      } else if (event === 'hit' && $('message').textContent.indexOf('touched the serve') >= 0) {
+        $('message').textContent = '';
+      }
       if (event === 'point') {
         // Points earn yarn; winning earns more. Beating a harder Robo Cat pays best.
         const scorer = match.score[0] > before[0] ? 0 : 1;
@@ -239,6 +247,14 @@ $('mode').addEventListener('change', e => {
   e.target.blur();
 });
 $('pace').addEventListener('input', setPace);
+// Big buttons beside the slider are easier to hit with a finger.
+const nudge = by => {
+  const slider = $('pace');
+  slider.value = Math.min(+slider.max, Math.max(+slider.min, Math.round((+slider.value + by) * 10) / 10));
+  setPace();
+};
+$('slower').addEventListener('click', () => nudge(-.2));
+$('faster').addEventListener('click', () => nudge(.2));
 $('pace').addEventListener('change', e => e.target.blur());
 $('again').addEventListener('click', () => { reset(); setRunning(true); });
 $('names').addEventListener('input', () => {

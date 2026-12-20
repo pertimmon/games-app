@@ -12,6 +12,8 @@ const clampPaddle = (y, h = PADDLE.h) => Math.min(COURT.h - h / 2, Math.max(h / 
 function serveBall(state, to, random = Math.random) {
   const angle = (random() - .5) * .8;
   state.speed = BALL.start;
+  // Every serve must be touched by a paw before a miss can score; until then a miss is a "let".
+  state.opening = true;
   state.ball = { x: COURT.w / 2, y: COURT.h / 2,
     vx: (to ? 1 : -1) * Math.cos(angle) * state.speed, vy: Math.sin(angle) * state.speed };
 }
@@ -61,7 +63,7 @@ function computerMove(state, level, dt, pace = 1, random = Math.random) {
 }
 
 // Move on by `dt` seconds. `pace` scales how fast the yarn travels. moves = [-1|0|1, -1|0|1] for up, still, down.
-// Returns 'hit', 'point' or null.
+// Returns 'hit', 'point', 'let' (a serve nobody touched, so no point) or null.
 function update(state, dt, moves, random = Math.random, pace = 1) {
   if (state.winner !== null) return null;
   state.paddles = state.paddles.map((y, i) => clampPaddle(y + moves[i] * paddleSpeed(pace) * dt, paddleH(state, i)));
@@ -84,6 +86,7 @@ function update(state, dt, moves, random = Math.random, pace = 1) {
   // Did it cross the paddle's face during this step, within reach?
   if ((before - face) * dir <= 0 && (b.x - face) * dir >= 0 && Math.abs(off) <= 1) {
     // Hitting nearer the end of a paddle sends it off at a steeper angle.
+    state.opening = false;
     state.speed = Math.min(BALL.max, state.speed + BALL.faster);
     b.x = face;
     b.y = y;
@@ -93,6 +96,11 @@ function update(state, dt, moves, random = Math.random, pace = 1) {
   }
 
   if (b.x < -BALL.r || b.x > COURT.w + BALL.r) {
+    // Nobody has touched this serve yet, so it does not count: serve it again, the same way.
+    if (state.opening) {
+      serveBall(state, b.x < 0 ? 0 : 1, random);
+      return 'let';
+    }
     const scorer = b.x < 0 ? 1 : 0;
     if (++state.score[scorer] >= WINNING) state.winner = scorer;
     else serveBall(state, 1 - scorer, random);
