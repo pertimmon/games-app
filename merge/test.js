@@ -51,7 +51,7 @@
 
   const shop = newGame();
   check(!buyUpgrade(shop, 'basket') && shop.upgrades.basket === 0, 'cannot buy without coins');
-  shop.coins = 5000;
+  shop.coins = 50000;
   Object.keys(UPGRADES).forEach(id => {
     while (buyUpgrade(shop, id)) {}
     check(shop.upgrades[id] === UPGRADES[id].prices.length, id + ' stops at the top step');
@@ -76,6 +76,67 @@
   check(swapOrder(shop, 1) && !same(wish, shop.orders[1]) && shop.orders[1].cat === wish.cat, 'new wish');
   const older = addShop({ coins: 9, upgrades: { tips: 1 } });
   check(older.upgrades.basket === 0 && older.upgrades.tips === 1 && older.theme === 'wood', 'old saves still work');
+
+  // ---- the newer power-ups ----
+  const pw = newGame();
+  pw.coins = 10000;
+  pw.board.fill(null);
+  pw.board[0] = { chain: 'classic', level: 1 };
+  const to = useTwin(pw, 0);
+  check(to > 0 && same(pw.board[0], pw.board[to]) && pw.board[to] !== pw.board[0], 'twin maker copies an item');
+  check(useTwin(pw, 5) === -1, 'twin maker needs an item');
+  check(useDye(pw, 0) && pw.board[0].chain === 'berry' && pw.board[0].level === 1, 'flavour swirl changes flavour');
+  pw.board.fill(null);
+  pw.orders = pw.orders.map(o => ({ ...o, chain: 'mango', level: 5 }));
+  [0, 1, 2, 3].forEach(i => { pw.board[i] = { chain: 'classic', level: 0 }; });
+  pw.board[4] = { chain: 'berry', level: 0 };
+  check(useMix(pw) === 3 && pw.board.filter(Boolean).length === 2, 'mega mix merges pairs and cascades');
+  const keep = newGame();
+  keep.coins = 1000; keep.board.fill(null);
+  keep.board[0] = { ...keep.orders[0] }; keep.board[1] = { ...keep.orders[0] };
+  check(useMix(keep) === 0 && keep.coins === 1000, 'mega mix leaves wanted drinks alone and costs nothing then');
+  const mess = Array(CELLS).fill(null);
+  mess[5] = { chain: 'mango', level: 0 }; mess[9] = { chain: 'classic', level: 3 }; mess[20] = { chain: 'berry', level: 0 };
+  tidy(mess);
+  check(mess[0].level === 3 && mess[1].chain === 'berry' && mess[2].chain === 'mango' && !mess[3], 'tidy sorts the table');
+  const t = newGame();
+  t.coins = 1000; t.orders[0] = { cat: 0, chain: 'classic', level: 1 }; t.board[0] = { chain: 'classic', level: 1 };
+  check(buyTreat(t) && t.treats === TREAT_SERVES, 'cat treat bought');
+  check(serve(t, 0) === reward({ level: 1 }) * 2 && t.treats === TREAT_SERVES - 1, 'treat doubles a drink');
+  check(buyCharm(t) && !buyCharm(t), 'only one charm at a time');
+  const poor = newGame();
+  check(!buyTreat(poor) && !buyCharm(poor), 'treat and charm cost coins');
+  const cheap = newGame();
+  cheap.coins = 50000;
+  while (buyUpgrade(cheap, 'polish')) {}
+  while (buyUpgrade(cheap, 'haggle')) {}
+  check(wandPrice(cheap) === 20 && swapPrice(cheap) === 0, 'upgrades cut prices');
+  const free = cheap.coins;
+  swapOrder(cheap, 1);
+  check(cheap.coins === free, 'wishes can become free');
+  const gold = newGame();
+  gold.upgrades.golden = 3; gold.orders[0] = { cat: 0, chain: 'classic', level: 1 }; gold.board[0] = { chain: 'classic', level: 1 };
+  check(serve(gold, 0, () => 0) === 8, 'golden tea doubles');
+  const cheer = newGame();
+  cheer.upgrades.cheer = 3;
+  let got = [];
+  for (let i = 0; i < 3; i++) {
+    cheer.orders[0] = { cat: 0, chain: 'classic', level: 1 }; cheer.board[i] = { chain: 'classic', level: 1 };
+    got.push(serve(cheer, 0, () => 0.99));
+  }
+  check(got.join() === '4,7,10', 'streak bonus grows: ' + got);
+  deliverAll(cheer);
+  check(cheer.streak === 0, 'the basket ends a streak');
+  const sb = newGame();
+  sb.upgrades.surprise = 3; sb.board.fill(null);
+  const placed = deliverAll(sb, () => 0);
+  check(placed.length === 4 && sb.board[placed[3]].level === 2, 'surprise basket adds a fancier extra');
+  const ec = [{ ...leaf }, { ...leaf }, null];
+  moveItem(ec, 0, 1, 0, () => 0, 1);
+  check(ec.filter(Boolean).length === 2, 'echo merge leaves a free ingredient');
+  check(GOLDEN.length === UPGRADES.golden.prices.length + 1 && SURPRISE.length === UPGRADES.surprise.prices.length + 1 &&
+    ECHO.length === UPGRADES.echo.prices.length + 1 && WAND_COSTS.length === UPGRADES.polish.prices.length + 1 &&
+    SWAP_COSTS.length === UPGRADES.haggle.prices.length + 1 && STREAK_BONUS.length === UPGRADES.cheer.prices.length + 1, 'a value for every step');
 
   print(failures ? failures + ' failure(s)' : 'all tests passed');
   if (failures) throw new Error('tests failed');

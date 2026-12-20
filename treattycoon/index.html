@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Treat Tycoon — bake cat treats, even while you're away</title>
+  <link rel="stylesheet" href="../nonogram/style.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <a class="home" href="../index.html">← All games</a>
+    <h1>✨ Treat Tycoon ✨</h1>
+
+    <div id="count" aria-live="off"><span id="treats">0</span> treats</div>
+    <div id="rate"></div>
+
+    <div id="stage">
+      <button id="bake" aria-label="Bake a treat">🍪</button>
+      <button id="golden" hidden aria-label="Golden treat! Tap for a bonus">✨🍪✨</button>
+    </div>
+
+    <p id="message" role="status"></p>
+
+    <h2>Upgrades</h2>
+    <div id="upgrades" class="list"></div>
+
+    <h2>Bakers &amp; shops</h2>
+    <div id="buildings" class="list"></div>
+
+    <div class="bar">
+      <button id="reset">Start over</button>
+    </div>
+
+    <p class="help">
+      Tap the treat to bake one. Spend treats on helpers who bake for you, and on upgrades to make everything better.
+      Your bakers keep working (at half speed) while the game is closed, for up to 8 hours.
+      Watch for a golden treat!
+    </p>
+  </main>
+
+  <script src="../compat.js"></script>
+  <script src="../nonogram/fx.js"></script>
+  <script src="../sfx.js"></script>
+  <script src="logic.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cat Nap Sudoku — one of each cat in every row</title>
+  <link rel="stylesheet" href="../nonogram/style.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <a class="home" href="../index.html">← All games</a>
+    <h1>✨ Cat Nap Sudoku ✨</h1>
+
+    <div class="bar" id="levels">
+      <button data-level="easy">Easy</button>
+      <button data-level="medium">Medium</button>
+      <button data-level="hard">Hard</button>
+    </div>
+
+    <div class="status">
+      <span id="left" title="Squares still empty"></span>
+      <span id="hints" title="Hints left"></span>
+      <span id="timer"></span>
+    </div>
+
+    <div id="board-wrap"><div id="board" role="grid" aria-label="Sudoku board"></div></div>
+
+    <div id="buddy" aria-hidden="true">🐱</div>
+    <p id="message" role="status"></p>
+
+    <div class="bar" id="pad" aria-label="Choose a cat"></div>
+    <div class="bar">
+      <button id="erase">Erase</button>
+      <button id="hint">Hint</button>
+      <button id="restart">New game</button>
+    </div>
+
+    <p class="help">
+      Fill the board so every row, every column and every box of six squares has one of each cat.<br>
+      Tap a square, then tap a cat. A square turns red if its cat is already in that row, column or box.
+      Keyboard: arrows move, <kbd>1</kbd>–<kbd>6</kbd> place a cat, <kbd>Backspace</kbd> erases.
+    </p>
+  </main>
+
+  <script src="../compat.js"></script>
+  <script src="../nonogram/fx.js"></script>
+  <script src="../sfx.js"></script>
+  <script src="../shop.js"></script>
+  <script src="logic.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

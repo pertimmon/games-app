@@ -65,7 +65,7 @@ function render() {
       <div class="want">${picture(o)}</div>
       <small>${CAT_NAMES[o.cat]} wants<br><b>${nameOf(o)}</b></small>
       <button data-serve="${slot}" ${ready ? '' : 'disabled'}>Serve 💰${reward(o, state.upgrades.tips)}</button>
-      <button class="swap" data-swap="${slot}" ${state.coins < SWAP_PRICE ? 'disabled' : ''}>New wish 💰${SWAP_PRICE}</button>
+      <button class="swap" data-swap="${slot}" ${state.coins < swapPrice(state) ? 'disabled' : ''}>New wish ${swapPrice(state) ? '💰' + swapPrice(state) : 'free!'}</button>
     </div>`;
   }).join('');
 
@@ -82,7 +82,16 @@ function render() {
 
   $('board').className = `theme-${state.theme}`;
   const picked = state.board[selected];
-  $('wand').disabled = !picked || picked.level >= TOP || state.coins < WAND_PRICE;
+  const wp = wandPrice(state);
+  $('wand').textContent = `🔮 Magic wand 💰${wp}`;
+  $('wand').disabled = !picked || picked.level >= TOP || state.coins < wp;
+  $('twin').disabled = !picked || state.coins < DUPE_PRICE || state.board.every(Boolean);
+  $('dye').disabled = !picked || state.coins < DYE_PRICE;
+  $('mix').disabled = state.coins < MIX_PRICE;
+  $('treat').textContent = state.treats ? `🐟 Cat treat 💰${TREAT_PRICE} (${state.treats} left)` : `🐟 Cat treat 💰${TREAT_PRICE}`;
+  $('treat').disabled = state.coins < TREAT_PRICE;
+  $('charm').textContent = state.charm ? '🍀 Charm ready!' : `🍀 Lucky charm 💰${CHARM_PRICE}`;
+  $('charm').disabled = state.charm || state.coins < CHARM_PRICE;
   $('bin').disabled = !picked;
   renderShop();
 
@@ -121,14 +130,19 @@ function renderShop() {
 }
 
 function move(from, to) {
-  const result = moveItem(state.board, from, to, LUCK[state.upgrades.lucky]);
+  const before = state.board.filter(Boolean).length;
+  const luck = state.charm ? 1 : LUCK[state.upgrades.lucky];
+  const result = moveItem(state.board, from, to, luck, Math.random, ECHO[state.upgrades.echo]);
+  const echoed = result !== 'move' && state.board.filter(Boolean).length === before;
+  if (state.charm && (result === 'lucky' || result === 'merge')) state.charm = false;
   selected = null;
   render();
+  if (echoed) say('🔁 Echo! A free ingredient appeared.');
   if (result === 'merge' || result === 'lucky') {
     const item = state.board[to];
     sound(item.level > 2 ? 'chime' : 'pop');
     sparkle($('board').children[to], 4 + item.level * 3, 30 + item.level * 8);
-    say(result === 'lucky' ? `🍀 Lucky! You made ${nameOf(item)}!` : `You made ${nameOf(item)}!`);
+    say((result === 'lucky' ? `🍀 Lucky! You made ${nameOf(item)}!` : `You made ${nameOf(item)}!`) + (echoed ? ' 🔁 Echo! A free ingredient appeared.' : ''));
     if (item.level === TOP) confetti(60);
   }
 }
@@ -187,6 +201,7 @@ $('board').addEventListener('click', e => {
 
 $('supply').addEventListener('click', () => {
   const places = deliverAll(state);
+  if (places.length > FLAVOURS.length + state.upgrades.basket) say('🎁 Surprise! A fancier extra fell out.');
   if (!places.length) return say('The table is full! Merge some twins, or throw something away.');
   sound('bounce');
   selected = null;
@@ -211,6 +226,59 @@ $('wand').addEventListener('click', () => {
   sparkle($('board').children[at], 20, 70);
   sound('chime');
   say(`✨ Abracadabra! ${nameOf(state.board[at])}!`);
+});
+
+$('twin').addEventListener('click', () => {
+  const at = selected;
+  const to = at === null ? -1 : useTwin(state, at);
+  if (to < 0) return;
+  render();
+  sparkle($('board').children[to], 15, 60);
+  sound('chime');
+  say(`🪞 A twin ${nameOf(state.board[to])} appeared!`);
+});
+
+$('dye').addEventListener('click', () => {
+  const at = selected;
+  if (at === null || !useDye(state, at)) return;
+  render();
+  sparkle($('board').children[at], 15, 60);
+  sound('chime');
+  say(`🎨 Swirl! It is now ${nameOf(state.board[at])}.`);
+});
+
+$('mix').addEventListener('click', () => {
+  const merges = useMix(state);
+  if (!merges) return say('No spare pairs to mix. Pairs the cats want are left alone.');
+  selected = null;
+  render();
+  confetti(30);
+  sound('chime');
+  say(`🌀 Mega mix! ${merges} merges!`);
+});
+
+$('tidy').addEventListener('click', () => {
+  tidy(state.board);
+  selected = null;
+  sound('whoosh');
+  say('🧽 All tidy!');
+  render();
+});
+
+$('treat').addEventListener('click', () => {
+  if (!buyTreat(state)) return;
+  sparkle($('treat'), 20, 60);
+  sound('coins');
+  say(`🐟 Yum! Your next ${state.treats} drinks pay double.`);
+  render();
+});
+
+$('charm').addEventListener('click', () => {
+  if (!buyCharm(state)) return;
+  sparkle($('charm'), 20, 60);
+  sound('chime');
+  say('🍀 Your next merge will jump two steps!');
+  render();
 });
 
 $('open-shop').addEventListener('click', () => {
@@ -244,8 +312,9 @@ $('orders').addEventListener('click', e => {
   sound('coins');
   const coins = serve(state, Number(b.dataset.serve));
   if (!coins) return;
+  if (state.upgrades.cheer && state.streak > 1) say(`${cat} purrs! 🎉 ${state.streak} in a row! +${coins} coins`);
+  else say(`${cat} purrs happily! +${coins} coins`);
   selected = null;
-  say(`${cat} purrs happily! +${coins} coins`);
   render();
 });
 

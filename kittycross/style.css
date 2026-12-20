@@ -1,0 +1,11 @@
+main { max-width: 480px; margin: 0 auto; }
+#stage { position: relative; width: 100%; max-width: 440px; margin: 8px auto; }
+canvas { box-sizing: border-box; display: block; width: 100%; height: auto; border: 4px solid #fff; border-radius: 18px; background: #5fbf6a; touch-action: none; }
+#cover { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; justify-content: center; align-items: center;
+  padding: 16px; color: #2b1a55; text-align: center; background: #fff8e8dd; border-radius: 18px; }
+#cover[hidden] { display: none; }
+#cover button { margin-top: 10px; font-size: 20px; background: var(--accent); border-color: var(--accent); color: #2b1a55; }
+#dpad button { width: 64px; height: 54px; margin: 3px; padding: 0; font-size: 22px; }
+#cats { display: flex; flex-wrap: wrap; justify-content: center; }
+#cats button { width: 52px; height: 52px; margin: 3px; padding: 0; font-size: 28px; }
+#cats button[aria-pressed="true"] { background: var(--accent); }

@@ -34,8 +34,6 @@ const SUSHI = {
   egg: { name: 'Egg nigiri', kind: 'nigiri', parts: ['rice', 'egg'] },
   california: { name: 'California roll', kind: 'roll', parts: ['nori', 'rice', 'crab', 'avocado'] },
 };
-const RICE_SECONDS = 5;       // cooking time for a pot of rice
-const RICE_SCOOPS = 6;        // how many pieces of sushi one pot makes
 const ROLL_TAPS = 3;
 
 // Things bought with coins between days.
@@ -59,32 +57,23 @@ const SHOP = [
 
 // Better equipment. One price for each step.
 const UPGRADES = {
-  pot: { icon: '🍲', name: 'Big pearl pot', about: 'More scoops in every batch', prices: [40, 100] },
-  stove: { icon: '🔥', name: 'Speedy stove', about: 'Pearls boil faster', prices: [35, 90] },
-  roller: { icon: '⚙️', name: 'Pearl machine', about: 'Less kneading and rolling', prices: [50, 120] },
-  shaker: { icon: '🍸', name: 'Super shaker', about: 'Fewer shakes needed', prices: [30, 80] },
-  syrup: { icon: '🍯', name: 'Magic syrup', about: 'Perfect sugar in one tap', prices: [150] },
-  cooker: { icon: '🍚', name: 'Rice cooker', about: 'Rice cooks faster', prices: [40, 100] },
-  mat: { icon: '🎍', name: 'Bamboo mat', about: 'Fewer rolls for sushi rolls', prices: [45, 110] },
   sign: { icon: '🏮', name: 'Shiny sign', about: 'More customers every day', prices: [60, 150] },
   treats: { icon: '🐟', name: 'Cat treats', about: 'Petting a cat makes a bigger tip', prices: [50, 120] },
   tips: { icon: '💝', name: 'Tip jar', about: 'Bigger tips for good drinks', prices: [60, 130, 250] },
+  cups: { icon: '🥂', name: 'Fancy cups', about: 'Every customer pays more', prices: [70, 160, 280] },
+  straws: { icon: '✨', name: 'Golden straws', about: 'Purr-fect meals pay extra', prices: [90, 200] },
+  piggy: { icon: '🐷', name: 'Piggy bank', about: 'Bonus coins at the end of each day', prices: [80, 180, 300] },
 };
 const upgradeLevel = (save, id) => (save.upgrades && save.upgrades[id]) || 0;
 
 // What the café can do with the equipment it has.
 const perks = save => ({
-  scoops: [3, 5, 8][upgradeLevel(save, 'pot')],
-  boil: [BOIL_SECONDS, 4, 2][upgradeLevel(save, 'stove')],
-  knead: [6, 4, 2][upgradeLevel(save, 'roller')],
-  roll: [8, 5, 2][upgradeLevel(save, 'roller')],
-  shakes: [5, 3, 1][upgradeLevel(save, 'shaker')],
-  rice: [RICE_SECONDS, 3, 1.5][upgradeLevel(save, 'cooker')],
-  rolls: [ROLL_TAPS, 2, 1][upgradeLevel(save, 'mat')],
   extra: upgradeLevel(save, 'sign'),
   petTip: 2 + upgradeLevel(save, 'treats'),
-  autoSugar: upgradeLevel(save, 'syrup') > 0,
   tip: upgradeLevel(save, 'tips') * 3,
+  cup: upgradeLevel(save, 'cups') * 2,
+  perfect: upgradeLevel(save, 'straws') * 4,
+  dayBonus: upgradeLevel(save, 'piggy') * 10,
 });
 
 function buyUpgrade(save, id) {
@@ -194,11 +183,6 @@ function makeOrder(save, random = Math.random) {
   };
 }
 
-// How the pearls come out after boiling for `seconds`.
-// Once ready they stay chewy, however long they are left.
-const BOIL_SECONDS = 6;
-const doneness = (seconds, boil = BOIL_SECONDS) => (seconds < boil ? 'crunchy' : 'chewy');
-
 // Mark a finished cup against its order. Returns points out of 100 and what was off.
 function judge(order, cup) {
   let points = 0;
@@ -219,7 +203,14 @@ function judge(order, cup) {
   return { points, notes };
 }
 
-// ---- making sushi on a plate ----
+// ---- sushi on a plate ----
+// One tap serves a finished piece: rice and toppings, rolled and sliced if it is a roll.
+function makeSushi(id) {
+  const plate = newPlate();
+  SUSHI[id].parts.forEach(p => addPart(plate, p));
+  if (isRoll(plate)) { plate.rolled = ROLL_TAPS; plate.sliced = true; }
+  return plate;
+}
 const newPlate = () => ({ items: [], rolled: 0, sliced: false });
 const isRoll = plate => plate.items.includes('nori');
 
@@ -261,7 +252,7 @@ const starsFor = points => (points >= 95 ? 3 : points >= 70 ? 2 : 1);
 
 // `pets` is how many cats were petted while this customer was here.
 function payment(save, points, pets) {
-  const price = 4 + starsFor(points) * 3;
+  const price = 4 + starsFor(points) * 3 + perks(save).cup + (starsFor(points) === 3 ? perks(save).perfect : 0);
   // Every decoration on show adds a coin, up to eight.
   const decor = DECOR.filter(i => has(save, i.id) && !save.hidden.includes(i.id)).length;
   const tip = points >= 70 ? 4 + Math.min(decor, 8) + pets * perks(save).petTip + perks(save).tip : 0;

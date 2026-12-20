@@ -17,8 +17,8 @@ function showMode() {
   $('right-name').hidden = solo();
   $('left-label').textContent = solo() ? 'Your name' : 'Left player';
   $('keys').innerHTML = solo()
-    ? 'Move with <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>S</kbd>, or drag on the court.'
-    : 'Left player: <kbd>W</kbd> and <kbd>S</kbd>. Right player: <kbd>↑</kbd> and <kbd>↓</kbd>.<br>On a touch screen, drag on your own side.';
+    ? 'Move with <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>S</kbd>, or put a finger on the court and drag.'
+    : 'Left player: <kbd>W</kbd> and <kbd>S</kbd>. Right player: <kbd>↑</kbd> and <kbd>↓</kbd>.<br>On a touch screen, each player puts a finger on their own half and drags: the paw follows.';
 }
 
 Shop.init({ key: 'pong', icon: '🧶', title: 'Yarn shop', upgrades: [
@@ -80,16 +80,29 @@ function setRunning(on) {
   $('message').textContent = on ? '' : 'Paused.';
 }
 
-// Keys win over touch; a finger pulls its paddle towards itself.
+// Keys move a paddle at its normal speed.
 function moveFor(side) {
   let move = 0;
   // Playing alone, both sets of keys move your own paw.
   for (const key of held) if (solo() || KEYS[key][0] === side) move += KEYS[key][1];
-  if (move) return Math.sign(move);
-  for (const f of fingers.values()) {
-    if (f.side === side && Math.abs(f.y - match.paddles[side]) > 1.5) return Math.sign(f.y - match.paddles[side]);
+  return Math.sign(move);
+}
+
+// A finger on the court drags its player's paddle along with it. The paddle sticks to the finger,
+// with a very high speed limit so it never teleports. Keys held down take over from a finger.
+const TOUCH_SPEED = 260;
+function followFingers(dt) {
+  for (let side = 0; side < 2; side++) {
+    if (side === 1 && solo()) continue;
+    if ([...held].some(key => solo() || KEYS[key][0] === side)) continue;
+    let touch = null;
+    for (const f of fingers.values()) if (f.side === side) touch = f;
+    if (!touch) continue;
+    const h = paddleH(match, side);
+    const gap = clampPaddle(touch.y, h) - match.paddles[side];
+    const step = Math.max(-TOUCH_SPEED * dt, Math.min(TOUCH_SPEED * dt, gap));
+    match.paddles[side] = clampPaddle(match.paddles[side] + step, h);
   }
-  return 0;
 }
 
 // What each paw does this step: people use moveFor, the computer decides for itself.
@@ -154,6 +167,7 @@ function frame(time) {
   const dt = Math.min((time - (last === null ? time : last)) / 1000, .05);
   last = time;
   if (running) {
+    followFingers(dt);
     // A short breather after each point: paddles can move, the yarn waits.
     if (wait > 0) {
       wait -= dt;
@@ -207,7 +221,11 @@ function finger(e) {
   const side = known ? known.side : (solo() || e.clientX < r.left + r.width / 2 ? 0 : 1);
   fingers.set(e.pointerId, { side, y: (e.clientY - r.top) / r.height * COURT.h });
 }
-canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); finger(e); });
+canvas.addEventListener('pointerdown', e => {
+  finger(e);
+  // Capturing keeps the finger ours if it slides off the court; some browsers refuse, which is fine.
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+});
 canvas.addEventListener('pointermove', e => { if (fingers.has(e.pointerId)) finger(e); });
 for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, e => fingers.delete(e.pointerId));
 
@@ -229,7 +247,7 @@ $('names').addEventListener('input', () => {
 });
 $('names').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
 $('restart').addEventListener('click', e => { reset(); e.target.blur(); });
-window.addEventListener('blur', () => { held.clear(); if (running) setRunning(false); });
+window.addEventListener('blur', () => { held.clear(); fingers.clear(); if (running) setRunning(false); });
 
 setPace();
 showMode();

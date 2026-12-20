@@ -10,17 +10,11 @@ const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save
 let day;          // { left, served, earned, stars }
 let customer;     // { face, order, petted }
 let cup;
+let plate = newPlate();            // the sushi on the counter
 let decorating = false;
 let upgrading = false;
 let adopting = false;
 const wanderers = {};             // cat id -> where it is and where it's heading
-let station = 'drink';
-let pot = { stage: 'choose' };     // the pearl-making pot
-let jars = {};                     // flavour -> { scoops, texture }
-let plate = newPlate();            // the sushi being made
-let rice = 0;                      // scoops of cooked rice ready
-let cooker = { stage: 'idle', seconds: 0 };
-let pouring = false;
 
 const emptyCup = () =>
   ({ tea: null, milk: 'none', sugar: 0, ice: 0, pearls: null, texture: null, shakes: 0, shaken: false });
@@ -37,15 +31,10 @@ function startDay() {
   decorating = false;
   upgrading = false;
   adopting = false;
-  station = 'drink';
-  pot = { stage: 'choose' };
-  jars = {};
   plate = newPlate();
-  rice = 0;
-  cooker = { stage: 'idle', seconds: 0 };
   $('summary').hidden = true;
   $('cafe').hidden = false;
-  say('Welcome to your café! Tip: boil some pearls first.');
+  say('Welcome to your café! Make the 8 steps for each order.');
   nextCustomer();
 }
 
@@ -82,74 +71,23 @@ const button = (act, value, label, extra = '') =>
 const row = (title, content) => `<div class="step"><h3>${title}</h3><div class="bar">${content}</div></div>`;
 
 function drinkStation() {
-  const { teas } = menu(save);
-  const jarButtons = Object.entries(jars)
-    .map(([f, j]) => button('scoop', f, `${PEARLS[f].name} (${j.scoops})`, `aria-pressed="${cup.pearls === f}"`))
-    .join('');
+  const { teas, pearls, sushi } = menu(save);
+  const on = (a, b) => `aria-pressed="${a === b}"`;
+  const ready = cup.tea && plate.items.length;
   return [
-    row('1. Tea', teas.map(t =>
-      button('tea', t, TEAS[t].name, `aria-pressed="${cup.tea === t}"`)).join('')),
-    row('2. Milk', Object.entries(MILKS).map(([id, name]) =>
-      button('milk', id, name, `aria-pressed="${cup.milk === id}"`)).join('')),
-    row(perks(save).autoSugar ? '3. Sugar (tap how much)' : '3. Sugar (hold to pour)',
-      `${perks(save).autoSugar ? SUGARS.map(s => button('sugar', s, `${s}%`, `aria-pressed="${cup.sugar === s}"`)).join('')
-        : '<button id="pour">🍯 Pour</button>'}
-      <span class="meter sugar"><i id="sugar-fill"></i>${SUGARS.map(s => `<b style="left:${s / 1.2}%">${s}</b>`).join('')}</span>`),
+    row('1. Tea', teas.map(t => button('tea', t, TEAS[t].name, on(cup.tea, t))).join('')),
+    row('2. Milk', Object.entries(MILKS).map(([id, name]) => button('milk', id, name, on(cup.milk, id))).join('')),
+    row('3. Sugar', SUGARS.map(s => button('sugar', s, `${s}%`, on(cup.sugar, s))).join('')),
     row('4. Ice', button('ice', 1, '❄️ Add ice') + `<span>${cup.ice} in the cup</span>`),
-    row('5. Pearls', jarButtons || '<span>No cooked pearls yet. Visit the pearl kitchen!</span>'),
-    row('6. Shake and serve',
-      button('shake', 1, cup.shaken ? '✅ Shaken' : `👋 Shake (${cup.shakes}/${perks(save).shakes})`, cup.shaken ? 'disabled' : '') +
-      button('dump', 1, '🗑️ Start over') +
-      button('serve', 1, '🔔 Serve!', `class="big" ${cup.tea && plate.items.length ? '' : 'disabled'}`)) +
-    (cup.tea && !plate.items.length ? '<p>Don\'t forget the sushi! Visit the sushi counter.</p>' : ''),
+    row('5. Pearls', ['none', ...pearls].map(f =>
+      button('scoop', f, f === 'none' ? 'No pearls' : `${PEARLS[f].name} pearls`, on(cup.pearls || 'none', f))).join('')),
+    row('6. Sushi', sushi.map(s => button('sushi', s, SUSHI[s].name, on(plate.id, s))).join('')),
+    row('7. Shake', button('shake', 1, cup.shaken ? '✅ Shaken' : '👋 Shake', cup.shaken ? 'disabled' : '')),
+    row('8. Serve!',
+      button('serve', 1, '🔔 Serve!', `class="big" ${ready ? '' : 'disabled'}`) +
+      button('dump', 1, '🗑️ Start over')) +
+    (ready ? '' : '<p>Pick a tea and a sushi, then serve.</p>'),
   ].join('');
-}
-
-function sushiStation() {
-  const cooking = cooker.stage === 'cook';
-  const rows = [];
-  rows.push(row('1. Cook rice',
-    (cooker.stage === 'idle' ? button('cookrice', 1, '🍚 Cook a pot of rice') : '') +
-    (cooking ? `<span class="rice-pot"></span><span class="meter rice-boil"><i id="rice-fill"></i></span>` : '') +
-    (cooker.stage === 'done' ? button('takerice', 1, `🥄 Scoop the rice into the tub`, 'class="big"') : '') +
-    `<span>🍙 ${rice} scoop${rice === 1 ? '' : 's'} ready</span>`));
-  const bits = Object.keys(SUSHI_BITS).map(id => {
-    const used = plate.items.includes(id);
-    const noRice = id === 'rice' && !rice;
-    return button('bit', id, SUSHI_BITS[id].name, `aria-pressed="${used}" ${used || plate.rolled || noRice ? 'disabled' : ''}`);
-  }).join('');
-  rows.push(row('2. Put it on the plate', bits));
-  const taps = perks(save).rolls;
-  if (isRoll(plate)) {
-    rows.push(row(`3. Roll it up (${plate.rolled}/${taps}), then slice it`,
-      button('rollup', 1, '🎍 Roll', plate.sliced || plate.rolled >= taps || !plate.items.includes('rice') ? 'disabled' : '') +
-      button('slice', 1, '🔪 Slice', plate.rolled >= taps && !plate.sliced ? '' : 'disabled')));
-  }
-  rows.push(row('Done?', button('dumpplate', 1, '🗑️ Start the sushi over')));
-  rows.push(`<div class="dish">${sushiArt(plate.items, plate.rolled, plate.sliced, taps)}</div>`);
-  return rows.join('');
-}
-
-function pearlStation() {
-  const colour = pot.flavour && PEARLS[pot.flavour].colour;
-  if (pot.stage === 'choose') {
-    return row('Pick a pearl flavor', menu(save).pearls.map(f =>
-      button('flavour', f, PEARLS[f].name)).join('')) +
-      `<p>One batch makes ${perks(save).scoops} scoops.</p>`;
-  }
-  if (pot.stage === 'knead') {
-    return row(`1. Knead the dough (${pot.taps}/${perks(save).knead})`,
-      button('knead', 1, '', `class="dough" style="--c:${colour};--squish:${pot.taps % 2 ? 1.25 : 1}" aria-label="Knead"`));
-  }
-  if (pot.stage === 'roll') {
-    const balls = `<i style="--c:${colour}"></i>`.repeat(pot.taps * 3);
-    return row(`2. Roll little pearls (${pot.taps}/${perks(save).roll})`, button('roll', 1, '✋ Roll some')) +
-      `<div class="tray">${balls}</div>`;
-  }
-  return row('3. Boil them. Scoop when the bar is full!',
-    `<span class="pot" style="--c:${colour}">${'<i></i>'.repeat(9)}</span>
-     <span class="meter boil"><i id="boil-fill"></i></span>
-     ${button('lift', 1, '🥄 Scoop them out', 'class="big"')}`);
 }
 
 // The tea colour with cream stirred in.
@@ -170,7 +108,7 @@ function renderCup() {
 }
 
 function renderPlate() {
-  $('plate').innerHTML = sushiArt(plate.items, plate.rolled, plate.sliced, perks(save).rolls);
+  $('plate').innerHTML = sushiArt(plate.items, plate.rolled, plate.sliced, ROLL_TAPS);
 }
 
 function render() {
@@ -181,10 +119,7 @@ function render() {
   renderRoom();
   $('face').innerHTML = character(customer.face, customer.colour);
   $('ticket').innerHTML = ticket(customer.order);
-  $('tab-drink').setAttribute('aria-pressed', station === 'drink');
-  $('tab-pearls').setAttribute('aria-pressed', station === 'pearls');
-  $('tab-sushi').setAttribute('aria-pressed', station === 'sushi');
-  $('bench').innerHTML = station === 'drink' ? drinkStation() : station === 'sushi' ? sushiStation() : pearlStation();
+  $('bench').innerHTML = drinkStation();
   $('work').hidden = decorating || upgrading || adopting;
   $('adopt').hidden = !adopting;
   if (adopting) $('adopt').innerHTML = adoptPanel();
@@ -194,17 +129,6 @@ function render() {
   if (decorating) $('decorate').innerHTML = decorPanel();
   renderCup();
   renderPlate();
-  meters();
-}
-
-// The parts that change continuously, updated without rebuilding buttons.
-function meters() {
-  if ($('sugar-fill')) $('sugar-fill').style.width = `${cup.sugar / 1.2}%`;
-  if ($('boil-fill')) $('boil-fill').style.width = `${pot.seconds / perks(save).boil * 100}%`;
-  if ($('rice-fill')) $('rice-fill').style.width = `${cooker.seconds / perks(save).rice * 100}%`;
-  $('tab-sushi').textContent = cooker.stage === 'done' ? '✅ Rice ready!' : cooker.stage === 'cook' ? '⏳ Rice cooking' : '🍣 Sushi counter';
-  $('tab-pearls').textContent = pot.stage !== 'boil' ? '⚫ Pearl kitchen'
-    : doneness(pot.seconds, perks(save).boil) === 'chewy' ? '✅ Pearls ready!' : '⏳ Pearls boiling';
 }
 
 // Cats keep their places when the screen redraws, so they are added once and then moved.
@@ -322,7 +246,7 @@ function restyle(kind, list, id) {
 
 function serve() {
   const drink = judge(customer.order, cup);
-  const sushi = judgeSushi(customer.order, plate, perks(save).rolls);
+  const sushi = judgeSushi(customer.order, plate);
   const points = mealPoints(drink.points, sushi.points);
   const notes = drink.notes.concat(sushi.notes);
   const stars = starsFor(points);
@@ -344,47 +268,19 @@ function serve() {
 }
 
 const actions = {
-  tea: v => { cup.tea = v; cup.shaken = false; cup.shakes = 0; },
+  tea: v => { cup.tea = v; cup.shaken = false; },
   milk: v => { cup.milk = v; },
   sugar: v => { cup.sugar = Number(v); },
   ice: () => { cup.ice = Math.min(cup.ice + 1, 5); },
-  scoop: f => {
-    if (cup.pearls || !jars[f]) return say('This cup already has pearls. Start over to change them.');
-    cup.pearls = f;
-    cup.texture = jars[f].texture;
-    if (--jars[f].scoops === 0) delete jars[f];
-  },
+  scoop: f => { cup.pearls = f === 'none' ? null : f; cup.texture = cup.pearls && 'chewy'; },
+  sushi: id => { plate = makeSushi(id); plate.id = id; },
   shake: () => {
     if (!cup.tea) return say('Put some tea in the cup first!');
-    cup.shaken = ++cup.shakes >= perks(save).shakes;
+    cup.shaken = true;
     $('cup').animate([{ transform: 'rotate(-14deg)' }, { transform: 'rotate(14deg)' }, { transform: 'rotate(0deg)' }], 220);
   },
-  dump: () => { cup = emptyCup(); },
+  dump: () => { cup = emptyCup(); plate = newPlate(); },
   serve,
-  cookrice: () => { cooker = { stage: 'cook', seconds: 0 }; },
-  takerice: () => {
-    rice += RICE_SCOOPS;
-    cooker = { stage: 'idle', seconds: 0 };
-    say('Fluffy sushi rice! 🍙');
-  },
-  bit: id => {
-    if (id === 'rice' && !rice) return say('Cook some rice first!');
-    if (addPart(plate, id) && id === 'rice') rice--;
-  },
-  rollup: () => { rollUp(plate, perks(save).rolls); },
-  slice: () => { if (slice(plate, perks(save).rolls)) say('Neat slices! ✂️'); },
-  dumpplate: () => { plate = newPlate(); },
-  flavour: f => { pot = { stage: 'knead', flavour: f, taps: 0 }; },
-  knead: () => { if (++pot.taps >= perks(save).knead) pot = { ...pot, stage: 'roll', taps: 0 }; },
-  roll: () => { if (++pot.taps >= perks(save).roll) pot = { ...pot, stage: 'boil', seconds: 0 }; },
-  lift: () => {
-    const texture = doneness(pot.seconds, perks(save).boil);
-    jars[pot.flavour] = { scoops: perks(save).scoops, texture };
-    say(texture === 'chewy' ? 'Perfect chewy pearls! 🎉'
-      : `Those pearls are a bit ${texture}. You can boil another batch.`);
-    pot = { stage: 'choose' };
-    station = 'drink';
-  },
   pet: id => {
     customer.petted.add(id);
     Object.assign(wanderers[id], { to: null, rest: 3 });     // stays put to be fussed over
@@ -392,7 +288,6 @@ const actions = {
     const target = document.querySelector(`[data-act="pet"][data-value="${id}"]`);
     sparkle(target, 10);
   },
-  tab: v => { station = v; },
   decorate: () => {
     decorating = !decorating;
     upgrading = false;
@@ -446,8 +341,7 @@ const actions = {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
   if (!b || b.disabled) return;
-  const noise = { tea: 'pour', milk: 'pour', ice: 'clink', scoop: 'pop', shake: 'whoosh', dump: 'splash',
-    knead: 'squish', roll: 'pop', bit: 'pop', rollup: 'squish', slice: 'slice', cookrice: 'pour', takerice: 'splash', dumpplate: 'splash', lift: 'splash', pet: 'meow', sugar: 'clink' }[b.dataset.act];
+  const noise = { tea: 'pour', milk: 'pour', ice: 'clink', scoop: 'pop', sushi: 'pop', shake: 'whoosh', dump: 'splash', pet: 'meow', sugar: 'clink' }[b.dataset.act];
   if (noise) sound(noise);
   const before = save.coins;
   actions[b.dataset.act](b.dataset.value);
@@ -490,31 +384,9 @@ $('items').addEventListener('keydown', e => {
   persist();
 });
 
-// Sugar pours for as long as the button is held.
-document.addEventListener('pointerdown', e => { if (e.target.id === 'pour') pouring = true; });
-document.addEventListener('pointerup', () => { pouring = false; });
-document.addEventListener('pointercancel', () => { pouring = false; });
-document.addEventListener('keydown', e => {
-  if (e.target.id === 'pour' && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); pouring = true; }
-});
-document.addEventListener('keyup', () => { pouring = false; });
-window.addEventListener('blur', () => { pouring = false; });
-
-let pourWait = 0;
 function tick(seconds) {
   if ($('cafe').hidden) return;
-  if (pouring && station === 'drink') {
-    cup.sugar = Math.min(120, cup.sugar + seconds * 40);
-    pourWait -= seconds;
-    if (pourWait <= 0) { pourWait = .1; sound('pour'); }
-  }
-  if (cooker.stage === 'cook') {
-    cooker.seconds = Math.min(perks(save).rice, cooker.seconds + seconds);
-    if (cooker.seconds >= perks(save).rice) { cooker.stage = 'done'; sound('chime'); say('The rice is ready! 🍚'); render(); }
-  }
-  if (pot.stage === 'boil') pot.seconds = Math.min(perks(save).boil, pot.seconds + seconds);
   placeCats(seconds);
-  meters();
 }
 
 function endDay() {
@@ -524,6 +396,11 @@ function endDay() {
   const average = Math.round(day.stars / day.served);
   $('report').textContent =
     `You served ${day.served} customers, earned ${day.earned} coins and averaged ${'⭐'.repeat(average)}`;
+  const bonus = perks(save).dayBonus;
+  if (bonus) {
+    save.coins += bonus;
+    $('report').textContent += ` 🐷 Piggy bank bonus: +${bonus} coins!`;
+  }
   save.day++;
   persist();
   renderShop();
